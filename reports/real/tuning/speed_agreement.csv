@@ -1,0 +1,4 @@
+class,objects,slope,orthogonal_fit_slope,intercept_mps,correlation,median_difference_mps,median_abs_difference_mps,share_within_0.5_mps
+pedestrian,773,0.647896,0.705724,0.0238777,0.882348,0.00238,0.40333,0.570505
+cyclist,627,0.918993,0.965777,-0.0243824,0.9499,-0.0505,0.42694,0.555024
+car,294,0.945678,1.16246,-0.227924,0.833982,-0.005255,0.76043,0.360544

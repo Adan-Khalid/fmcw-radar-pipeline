@@ -1,0 +1,4 @@
+data,points,median_abs_jump_rad,offset_if_present_rad,spread_if_present_rad,offset_if_removed_rad,spread_if_removed_rad,slope_after_offset
+recordings (tuning days),1989,0.589238,-0.66564,0.522748,-0.551325,0.706764,0.521689
+"simulated, motion phase present",49,0.601391,0.00399759,0.0617787,0.0268872,0.878241,1.00835
+"simulated, motion phase removed",54,0.0340421,-0.157992,0.948158,-0.00266426,0.057726,0.0192604

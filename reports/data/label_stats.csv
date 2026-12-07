@@ -1,0 +1,5 @@
+class,labelled_objects,range_p95_m,range_max_m,abs_azimuth_p95_deg,abs_radial_speed_p95_mps,abs_radial_speed_max_mps,share_faster_than_v_max
+all,16896,19.3929,25.552,32.9014,4.76285,11.4099,0.00722246
+pedestrian,9621,16.4055,23.8636,27.6728,1.74243,9.70244,0.00043351
+cyclist,4058,21.9427,23.8648,28.6807,3.47605,8.07994,0.000258198
+car,3217,20.8766,25.552,44.5247,7.79301,11.4099,0.0374873

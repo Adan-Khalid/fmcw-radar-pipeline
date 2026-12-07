@@ -1,0 +1,10 @@
+# Plain-words names of the settings in the comparison figure (scripts/make_figures.py),
+# in the order they are shown.
+baseline: "Minimal (no windows, 8-point angle FFT, CA-CFAR)"
+win_hann: "+ Hann windows"
+win_blackman: "+ Blackman windows"
+win_chebyshev60: "+ Chebyshev 60 dB windows"
+hann_pad64: "Standard (Hann, angle FFT padded to 64)"
+cfar_os: "Final (standard + OS-CFAR)"
+static_removed: "standard + static clutter removal"
+tdm_on: "standard + TDM Doppler correction"

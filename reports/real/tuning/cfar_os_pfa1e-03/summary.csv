@@ -1,0 +1,13 @@
+class,motion,objects,detected,detection_rate,speed_known_objects,speed_matched_rate,median_abs_range_error_m,median_abs_azimuth_error_deg,speed_objects,median_abs_speed_error_mps
+all,moving,3720,3702,0.995161,3720,0.61371,0.159349,1.00897,3658,0.354952
+all,static,1626,1614,0.99262,1626,0.845018,0.269934,1.29612,0,
+all,unknown,242,239,0.987603,0,,0.179542,1.48687,0,
+car,moving,434,434,1,434,0.343318,0.201068,1.34566,393,0.772082
+car,static,548,548,1,548,0.968978,0.221993,2.11492,0,
+car,unknown,58,58,1,0,,0.219755,1.90821,0,
+cyclist,moving,940,927,0.98617,940,0.510638,0.24426,1.03827,926,0.472258
+cyclist,static,348,348,1,348,0.893678,0.612308,0.831345,0,
+cyclist,unknown,56,54,0.964286,0,,0.199144,0.927232,0,
+pedestrian,moving,2346,2341,0.997869,2346,0.70503,0.135312,0.939614,2339,0.28662
+pedestrian,static,730,718,0.983562,730,0.728767,0.237288,1.00909,0,
+pedestrian,unknown,128,127,0.992188,0,,0.154462,1.65154,0,

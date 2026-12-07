@@ -1,0 +1,4 @@
+settings,frames,load_median_ms,range_fft_median_ms,doppler_fft_median_ms,cfar_median_ms,points_median_ms,processing_median_ms,processing_p95_ms,frames_per_second_median,cpu,threads,cores
+baseline,300,4.89025,11.008,15.8299,1.19255,0.5251,29.0282,34.1051,34.4492,Intel(R) Core(TM) i7-10610U CPU @ 1.80GHz,1,8
+hann_pad64,300,4.6687,10.8222,16.0865,1.1642,0.759,29.4324,33.3387,33.9762,Intel(R) Core(TM) i7-10610U CPU @ 1.80GHz,1,8
+final,300,4.83475,10.7505,15.876,10.8049,0.7648,37.2172,43.3046,26.8693,Intel(R) Core(TM) i7-10610U CPU @ 1.80GHz,1,8

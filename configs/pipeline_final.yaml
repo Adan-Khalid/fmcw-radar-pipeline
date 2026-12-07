@@ -1,0 +1,18 @@
+# Chosen on the tuning days (docs/DECISIONS.md D8 to D12): Hann windows, angle FFT zero
+# padded to 64 points with interpolation, range-Doppler coupling correction, OS-CFAR.
+# No static clutter removal, no TDM correction. Scored once on the held-out days.
+name: final
+range_window: hann
+doppler_window: hann
+angle_window: rect
+angle_nfft: 64
+interpolate: true
+coupling_correction: true
+remove_static: false
+cfar: os
+guard: [2, 2]
+train: [8, 4]
+pfa: 1.0e-4
+peak_grouping: true
+tdm_correction: false
+min_range_m: 1.0

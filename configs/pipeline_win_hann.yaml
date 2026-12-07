@@ -1,0 +1,15 @@
+# Baseline with the hann window in range and Doppler.
+name: win_hann
+range_window: hann
+doppler_window: hann
+angle_window: rect
+angle_nfft: 8
+interpolate: false
+remove_static: false
+cfar: ca
+guard: [2, 2]
+train: [8, 4]
+pfa: 1.0e-4
+peak_grouping: true
+tdm_correction: false
+min_range_m: 1.0

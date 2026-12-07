@@ -1,0 +1,18 @@
+# Final settings plus the TX2 channel phase calibration measured on the tuning days
+# (scripts/tdm_phase_check.py), without the TDM motion correction.
+name: cal_os
+range_window: hann
+doppler_window: hann
+angle_window: rect
+angle_nfft: 64
+interpolate: true
+coupling_correction: true
+remove_static: false
+cfar: os
+guard: [2, 2]
+train: [8, 4]
+pfa: 1.0e-4
+peak_grouping: true
+tdm_correction: false
+min_range_m: 1.0
+tx2_phase_offset_rad: -0.666   # fitted on the tuning days, reports/checks/tdm_phase.csv
