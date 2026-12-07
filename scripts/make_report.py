@@ -1,0 +1,510 @@
+"""Build docs/report.pdf (and docs/report.html) from the files in reports/.
+
+Every number in the report is read from a CSV written by another script, so the
+report can be rebuilt after any rerun. The PDF is printed with a Chromium-based
+browser in headless mode (Microsoft Edge or Google Chrome).
+
+Usage: python scripts/make_report.py [--browser PATH]
+"""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+from pathlib import Path
+
+from report_numbers import load_numbers
+
+from fmcwpipe.config import REPO_ROOT
+from fmcwpipe.reporting import REPORTS, read_csv
+
+DOCS = REPO_ROOT / "docs"
+TITLE = "FMCW Radar Pipeline from Raw ADC to 3D Point Cloud, Evaluated on Measured Automotive Data"
+BROWSERS = [
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    "msedge",
+    "google-chrome",
+    "chromium",
+]
+
+
+def f(x, nd=3):
+    """Format a CSV value to nd significant digits."""
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return str(x)
+    return f"{v:.{nd}g}"
+
+
+def pct(x, nd=1):
+    return f"{100 * float(x):.{nd}f} %"
+
+
+def table(header, rows):
+    th = "".join(f"<th>{h}</th>" for h in header)
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+    return f"<table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table>"
+
+
+def fig(path, caption, width="100%"):
+    rel = Path(path).relative_to(REPO_ROOT).as_posix()
+    return (
+        f'<figure><img src="../{rel}" style="width:{width}" alt="{caption}">'
+        f"<figcaption>{caption}</figcaption></figure>"
+    )
+
+
+def build_html() -> str:
+    N = load_numbers()
+    conv = read_csv(REPORTS / "checks" / "conventions.csv")
+    win = read_csv(REPORTS / "sim" / "windows.csv")
+    pad = read_csv(REPORTS / "sim" / "angle_padding.csv")
+    fa = read_csv(REPORTS / "sim" / "cfar_false_alarms.csv")
+    tdm_sim = {r["speed_mps"]: r for r in read_csv(REPORTS / "sim" / "tdm_correction.csv")}
+    tun = {r["settings"]: r for r in read_csv(REPORTS / "real" / "tuning" / "comparison.csv")}
+    tun_fc = {
+        (r["settings"], r["labels_at"]): r
+        for r in read_csv(REPORTS / "real" / "tuning" / "found_controls.csv")
+        if r["class"] == "all"
+    }
+    rt = {r["settings"]: r for r in read_csv(REPORTS / "runtime" / "runtime.csv")}
+    pad8 = next(r for r in pad if r["angle_nfft"] == "8" and r["interpolate"] == "False")
+    pad64 = next(r for r in pad if r["angle_nfft"] == "64" and r["interpolate"] == "True")
+    rect = next(r for r in win if r["window"] == "rect")
+    hann = next(r for r in win if r["window"] == "hann")
+    six = next(v for k, v in tdm_sim.items() if abs(float(k) - 6.0) < 1e-6)
+
+    chains = ("baseline", "hann_pad64", "final")
+    chain_name = {"baseline": "Minimal", "hann_pad64": "Standard", "final": "Final"}
+
+    req_rows = [
+        [
+            "Range resolution (bin spacing)",
+            "c / (2 B<sub>s</sub>)",
+            N["range_res"] + " m",
+            "≤ 0.5 m",
+            "pass (Hann main lobe 1.47 bins wide at 3 dB)",
+        ],
+        [
+            "Maximum range (sampling limit)",
+            "c f<sub>s</sub> / (2 S)",
+            N["max_range"] + " m",
+            f"≥ 26 m (farthest label {N['label_range_max']} m)",
+            "pass",
+        ],
+        [
+            "Speed resolution",
+            "λ / (2 N T<sub>c</sub>)",
+            N["speed_res"] + " m/s",
+            "≤ 0.2 m/s",
+            "pass",
+        ],
+        [
+            "Maximum speed",
+            "λ / (4 T<sub>c</sub>)",
+            "±" + N["max_speed"] + " m/s",
+            f"≥ {N['label_speed_max']} m/s (fastest label)",
+            f"fail ({N['car_wrap_share']} of car labels wrap)",
+        ],
+        ["Angle resolution", "λ / (N<sub>v</sub> d)", N["angle_res"] + "°", "≤ 10°", "fail"],
+        [
+            "Processing time per frame",
+            "measured, one thread",
+            N["final_ms"] + " ms",
+            "≤ 33.3 ms (30 frames per second)",
+            "fail in Python",
+        ],
+    ]
+
+    tune_names = [
+        "baseline",
+        "win_hann",
+        "win_blackman",
+        "win_chebyshev60",
+        "hann_pad64",
+        "cfar_os",
+        "static_removed",
+        "tdm_on",
+    ]
+    tune_label = {
+        "baseline": "Minimal: no windows, 8-point angle FFT, CA-CFAR",
+        "win_hann": "+ Hann windows",
+        "win_blackman": "+ Blackman windows",
+        "win_chebyshev60": "+ Chebyshev 60 dB windows",
+        "hann_pad64": "Standard: Hann, angle FFT padded to 64, CA-CFAR",
+        "cfar_os": "Final: standard + OS-CFAR",
+        "static_removed": "standard + clutter removal",
+        "tdm_on": "standard + TDM correction",
+    }
+    tune_rows = [
+        [
+            tune_label[n],
+            pct(tun_fc[(n, "true")]["found_within_0.5_m"]),
+            pct(tun_fc[(n, "random")]["found_within_0.5_m"]),
+            f(tun[n]["moving_points_off_labels_per_frame"]),
+            f(tun[n]["moving_median_abs_azimuth_error_deg"]),
+            f(tun[n]["points_per_frame"]),
+        ]
+        for n in tune_names
+    ]
+
+    held = []
+    for label, key in (("within 0.5 m", "0.5"), ("within 1 m", "1")):
+        held.append(
+            [f"Moving road users with a point {label}"]
+            + [f"{N[f'found_{c}_true_all_{key}']} ({N[f'ci_{c}_true_all_{key}']})" for c in chains]
+            + [N[f"found_final_random_all_{key}"]]
+        )
+    for cls in ("pedestrian", "cyclist", "car"):
+        held.append(
+            [f"&nbsp;&nbsp;{cls}s ({N['objects_' + cls]}), within 1 m"]
+            + [N[f"found_{c}_true_{cls}_1"] for c in chains]
+            + [N[f"found_final_random_{cls}_1"]]
+        )
+    for label, key in (
+        ("Median angle error, objects all three find (deg)", "az_common"),
+        ("Median angle error, objects each finds (deg)", "az_median"),
+        ("Median range error (m)", "range_median"),
+        ("Median speed error (m/s)", "speed_median"),
+        ("Speed-matched (strongest moving point within 0.5 m/s)", "speed_matched"),
+        ("Stray moving points per frame", "stray"),
+        ("Share of moving points on a labelled object", "on_labels"),
+        ("Points per frame", "points"),
+        ("Processing time per frame, median (ms)", "ms"),
+    ):
+        held.append([label] + [N[f"{c}_{key}"] for c in chains] + [""])
+
+    fa_rows = [
+        [
+            r["windows"],
+            r["cfar"].upper(),
+            f(r["design_pfa"]),
+            f(r["measured_pfa"], 2),
+            r["false_alarms"],
+            r["cells"],
+        ]
+        for r in fa
+    ]
+    win_rows = [
+        [
+            r["window"],
+            f(r["peak_sidelobe_db"]),
+            f(r["mainlobe_3db_width_bins"]),
+            f(r["processing_loss_db"]),
+            f(r["ghost_points_per_strong_target"]),
+            f(r["weak_target_found_rate"]),
+        ]
+        for r in win
+    ]
+    conv_rows = [
+        [
+            r["sequence"],
+            r["variant"],
+            f(r["detection_rate"]),
+            f(r["median_abs_azimuth_error_deg"]),
+            f(r["speed_sign_agreement"]),
+        ]
+        for r in conv
+        if r["variant"] in ("as computed", "range flipped", "angle flipped")
+    ]
+    rt_rows = [
+        [
+            chain_name[c],
+            f(rt[c]["load_median_ms"]),
+            f(rt[c]["range_fft_median_ms"]),
+            f(rt[c]["doppler_fft_median_ms"]),
+            f(rt[c]["cfar_median_ms"]),
+            f(rt[c]["points_median_ms"]),
+            f(rt[c]["processing_median_ms"]),
+            f(rt[c]["processing_p95_ms"]),
+        ]
+        for c in chains
+    ]
+    tdm_rows = [
+        ["no correction (chosen)", N["tdm_cfar_os_median"], N["tdm_cfar_os_slope"]],
+        ["TDM motion correction", N["tdm_tdm_os_median"], N["tdm_tdm_os_slope"]],
+        [
+            f"TX2 phase calibration ({N['tdm_phase_offset']} rad removed)",
+            N["tdm_cal_os_median"],
+            N["tdm_cal_os_slope"],
+        ],
+        ["calibration + TDM correction", N["tdm_cal_tdm_os_median"], N["tdm_cal_tdm_os_slope"]],
+    ]
+
+    css = """
+    @page { size: A4; margin: 15mm 14mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 9.6pt; line-height: 1.36;
+           color: #1a1a1a; }
+    h1 { font-size: 15.5pt; margin: 0 0 2pt 0; }
+    h2 { font-size: 12pt; margin: 12pt 0 4pt 0; border-bottom: 1px solid #bbb; }
+    .sub { color: #555; margin-bottom: 8pt; }
+    .abstract { background: #f3f5f8; padding: 7pt 10pt; border-left: 3px solid #1f5fa8; }
+    table { border-collapse: collapse; margin: 6pt 0; font-size: 8.5pt; width: 100%; }
+    th, td { border-bottom: 1px solid #ddd; padding: 2.2pt 5pt; text-align: left; }
+    th { background: #eef1f5; }
+    figure { margin: 6pt 0; page-break-inside: avoid; }
+    figcaption { font-size: 8.3pt; color: #444; }
+    code { font-size: 8.5pt; }
+    .refs li { font-size: 8.5pt; }
+    """
+    return f"""<!doctype html><html><head><meta charset="utf-8">
+<title>{TITLE}: design report</title><style>{css}</style></head><body>
+<h1>{TITLE}</h1>
+<div class="sub">Design report. Adan Khalid, BE Electrical Engineering, NUST College of
+Electrical and Mechanical Engineering.</div>
+<div class="abstract"><b>Summary.</b> Raw samples from a 77 GHz TI AWR1843 radar (2 transmit
+and 4 receive antennas) are turned into a point cloud of range, azimuth and radial speed, and
+every stage is checked against simulated targets with known truth and against labelled road
+users in recordings from a university campus. On {N["recordings_scored"]} held-out recordings
+with moving road users, the final chain puts a radar point within 0.5 m of
+{N["found_final_true_all_0.5"]} of {N["moving_objects"]} moving pedestrians, cyclists and cars
+(standard chain {N["found_hann_pad64_true_all_0.5"]}, minimal chain
+{N["found_baseline_true_all_0.5"]}; chance level {N["found_final_random_all_0.5"]}), with
+{N["final_stray"]} stray moving points per frame against {N["hann_pad64_stray"]} and
+{N["baseline_stray"]}.</div>
+
+<h2>1. Radar and data</h2>
+<p>Data: University of Washington, "Raw ADC Data of 77GHz MMWave radar for Automotive
+Object Detection" (IEEE DataPort, doi 10.21227/xm40-jx59, CC BY 4.0): 22 recordings of about
+30 s on four days in 2019, one MAT file of 128 samples × 255 chirp loops × 4 receivers ×
+2 transmitters per frame at 30 frames per second, and camera-based labels (class and centre
+position) for every frame. Settings were chosen on two recording days (2019-04-09 and
+2019-04-30, every third frame) and scored on the other two (2019-05-09 and 2019-05-29, every
+frame), so whole recordings stay on one side. Because frames of one recording are nearly the
+same, intervals below come from resampling whole recordings.</p>
+<p>Conventions were checked against the labels rather than assumed (two tuning
+recordings, moving objects, 1.5 m gate):</p>
+{
+        table(
+            ["Recording", "Variant", "Found", "Median angle error (deg)", "Speed sign agrees"],
+            conv_rows,
+        )
+    }
+
+<h2>2. Requirements and radar design</h2>
+<p>The chirp is fixed by the recordings: 21 MHz/us slope, 128 complex samples at 4 Msps
+(32 us, a sampled sweep of 672 MHz), and the two transmitters taking turns every 60 us, so the
+same transmitter repeats every 120 us. The scene's needs come from the labels of the tuning
+days.</p>
+{table(["Quantity", "Formula", "This radar", "Scene needs", "Result"], req_rows)}
+<p>Link budget (12 dBm transmit power and 15 dB noise figure from the AWR1843 data sheet,
+10.5 dBi peak antenna gain from the board guide, window loss and 3 dB assumed losses,
+Albersheim's equation for Pd 0.9 and Pfa 1e-4 with 8 channels): a −5 dBsm pedestrian at the
+28.6 m sampling limit has {N["lb_ped_margin_boresight"]} dB of margin at boresight, so there
+range is set by the ADC sample rate, not by power. At the ±50° edge of the scored area the
+antenna pattern costs 12 dB two-way and the margin drops to {N["lb_ped_margin_edge"]} dB; a
+fluctuating (Swerling 1) pedestrian there would be {N["lb_ped_margin_edge_fluct"].lstrip("-")}
+dB short. The digital filters also need a transition band near the band edge, and the last
+range bins hold leakage wrapped round from zero range, so points beyond 27.6 m are not
+scored.</p>
+
+<h2>3. Signal chain</h2>
+<p>Range FFT over the samples of each chirp; Doppler FFT over the 255 chirp loops; the
+2 × 4 antennas combined into 8 virtual antennas; the power summed over them; 2-D CFAR with a
+threshold factor computed for the sum of 8 channels (Gamma-distributed noise, the classical
+non-coherent integration case); peak grouping (one point per local maximum); parabolic
+refinement of range and speed; a zero-padded angle FFT per detection; and the range shift
+caused by the target's own Doppler frequency removed. The same chain is written in Python
+(<code>src/fmcwpipe</code>, used for every number here) and in MATLAB
+(<code>matlab/+fmcw</code>, not yet run).</p>
+{fig(REPORTS / "figures" / "pipeline_stages.png", "One held-out frame through every stage.")}
+
+<h2>4. Checks against simulated truth</h2>
+<p>The simulator moves each target during and between chirps. The accuracy figures below are
+for frames without the second transmitter's motion phase, as the comparison with the labels
+suggests (section 5); with that phase and no correction, the angle error at 6 m/s would be
+{f(six["error_deg_motion_raw"], 2)}°. At −20 dB per raw sample, which in the range-Doppler
+map is −20 + 10 log10(128 × 255) − 3.5 dB window loss ≈ 22 dB (moving road users in the
+recordings have a median of {N["hann_pad64_snr_median"]} dB against the CA-CFAR noise
+estimate and {N["final_snr_median"]} dB against the OS-CFAR one), the RMS errors
+are {N["sim_-20_range_mm"]} mm, {N["sim_-20_speed_mms"]} mm/s and {N["sim_-20_angle"]}°, well
+inside a resolution cell. At high SNR the range error levels off at about
+{N["floor_stationary_mm"]} mm ({N["floor_stationary_bins"]} of a bin) for moving and
+stationary targets alike, so the floor comes from the peak fit itself, not from motion during
+the frame. The Cramér-Rao bound
+(Rife and Boorstyn) is drawn for reference; it assumes no window, so the windowed chain stays
+above it. Zero padding the angle FFT to 64 points with interpolation cuts the angle error from
+{f(pad8["rms_error_deg"])} to {f(pad64["rms_error_deg"])} degrees RMS.</p>
+{
+        fig(
+            REPORTS / "figures" / "sim_accuracy.png",
+            "Simulated targets: detection rate and RMS errors against SNR per raw sample, "
+            "with the Cramér-Rao bound.",
+        )
+    }
+<p>False alarms on noise-only frames: with no windows the measured rate sits at the design
+value; with Hann windows it is slightly higher, because windowed cells are correlated and the
+training cells are less independent than the theory assumes.</p>
+{table(["Windows", "CFAR", "Design Pfa", "Measured Pfa", "False alarms", "Cells"], fa_rows)}
+<p>Windows: one strong target produces {f(rect["ghost_points_per_strong_target"])} sidelobe
+points with no window and {f(hann["ghost_points_per_strong_target"])} with Hann, and a target
+40 dB weaker six range bins away is found {pct(rect["weak_target_found_rate"], 0)} and
+{pct(hann["weak_target_found_rate"], 0)} of the time.</p>
+{
+        table(
+            [
+                "Window",
+                "Peak sidelobe (dB)",
+                "3 dB width (bins)",
+                "SNR loss (dB)",
+                "Sidelobe points",
+                "Weak target found",
+            ],
+            win_rows,
+        )
+    }
+
+<h2>5. Design choices on the tuning days</h2>
+<p>Each change was added to the best chain so far and kept only if it helped. "Found" is a
+radar point within 0.5 m of a moving labelled road user; the chance column is the same test
+with the labels moved to random angles at the same range.</p>
+{
+        table(
+            [
+                "Settings",
+                "Found",
+                "Chance",
+                "Stray moving pts/frame",
+                "Angle err (deg)",
+                "Points/frame",
+            ],
+            tune_rows,
+        )
+    }
+<p>Hann windows do not find more objects but remove many sidelobe points; zero padding with
+interpolation is the largest gain, because an 8-point angle FFT moves points up to about 9°
+away from the object; OS-CFAR keeps the found rate and cuts stray points, and the false-alarm
+sweep shows it ahead of CA-CFAR at every operating point tried. Static clutter removal deletes
+parked objects without helping moving ones.</p>
+{
+        fig(
+            REPORTS / "figures" / "cfar_operating_curve.png",
+            "Found within 0.5 m against stray moving points per frame, CA and OS-CFAR, design Pfa "
+            "from 1e-2 to 1e-6.",
+            "70%",
+        )
+    }
+<p>TDM motion correction. In each loop TX2 fires 60 us after TX1, so in theory a moving
+target's TX2 echo carries an extra phase. Against the labels (strongest moving point of each
+object), the correction makes things worse:</p>
+{table(["Variant", "Median angle error (deg)", "Angle error slope (deg per m/s)"], tdm_rows)}
+<p>Without the correction the angle error does not depend on speed; with it, it gains the
+same sign as in simulation when the correction is applied to data without the motion
+phase (there about -0.7° per m/s; against noisy labelled speeds the slope comes out smaller).
+A direct
+check of the phase between the two transmitter halves is less clean (a fixed offset of about
+{N["tdm_phase_offset"]} rad and a large spread), and removing that offset shifts all angles by
+about 2°. The chain therefore uses neither; the cause is not settled.</p>
+{
+        fig(
+            REPORTS / "figures" / "tdm_real.png",
+            "Tuning days: median angle error against labelled radial speed for four variants.",
+            "70%",
+        )
+    }
+
+<h2>6. Results on the held-out days</h2>
+<p>Minimal: no windows, 8-point angle FFT, CA-CFAR. Standard: Hann windows, 64-point angle
+FFT with interpolation, range-Doppler coupling correction, CA-CFAR. Final: standard with
+OS-CFAR. All three were run once on
+the held-out days; brackets are 95 % intervals from resampling recordings.</p>
+{table(["Measure (moving road users)", "Minimal", "Standard", "Final", "Chance"], held)}
+<p>Per recording, the final chain's found rate within 1 m ranges from
+{N["perrec_final_1_min"]} to {N["perrec_final_1_max"]} (minimal chain
+{N["perrec_baseline_1_min"]} to {N["perrec_baseline_1_max"]}). Speed errors are dominated by
+the labels: radar and labelled speeds agree in scale (orthogonal-fit slope
+{N["tls_cyclist"]} for cyclists and {N["tls_car"]} for cars), while for pedestrians the
+slope is {N["tls_pedestrian"]}. Static labelled objects ({N["static_objects"]}) are found
+within 1.5 m (cars 2.5 m) at {N["final_static_found"]}; {N["unknown_objects"]} objects have
+no reference speed and are counted apart.</p>
+{
+        fig(
+            REPORTS / "figures" / "errors_test.png",
+            "Held-out days: range, angle and speed errors against the labelled positions.",
+        )
+    }
+<p>Processing time per frame on {N["cpu"]} (one process, one thread, Python with NumPy), in
+milliseconds:</p>
+{
+        table(
+            [
+                "Chain",
+                "Load",
+                "Range FFT",
+                "Doppler FFT",
+                "CFAR",
+                "Points",
+                "Median total",
+                "95th percentile",
+            ],
+            rt_rows,
+        )
+    }
+
+<h2>7. Limitations</h2>
+<ul>
+<li>Labels come from a camera detector with a depth estimate, so errors against them include
+the label's own error; the simulated checks show the chain's own accuracy.</li>
+<li>"Found" means a point within a distance of the labelled centre, not that the point came
+from that object; the chance level and the stray-point count bound how much that matters.
+Unlabelled road users make the stray-point count an upper bound on false points.</li>
+<li>No antenna channel calibration is applied; angle errors include any channel mismatch.</li>
+<li>The virtual array is one horizontal line: no elevation. Cars above ±8.08 m/s alias in
+speed.</li>
+<li>The MATLAB version has not been run yet; every number here comes from the Python code.</li>
+<li>Daytime recordings from one campus in 2019, from a parked radar; no hardware of my own.</li>
+</ul>
+
+<h2>References</h2>
+<ol class="refs">
+<li>X. Gao, S. Luo, G. Xing, S. Roy, X. Liu, "Raw ADC Data of 77GHz MMWave radar for Automotive
+Object Detection", IEEE DataPort, 2022, doi 10.21227/xm40-jx59.</li>
+<li>X. Gao et al., "RAMP-CNN: A Novel Neural Network for Enhanced Automotive Radar Object
+Recognition", IEEE Sensors Journal, vol. 21, no. 4, pp. 5119-5132, 2021.</li>
+<li>Texas Instruments, "AWR1843 Single-Chip 77- and 79-GHz FMCW Radar Sensor", data sheet
+SWRS222D, 2024; "xWR1843 Evaluation Module (xWR1843BOOST) Single-Chip mmWave Sensing
+Solution", user's guide SPRUIM4B, 2020.</li>
+<li>H. Rohling, "Radar CFAR Thresholding in Clutter and Multiple Target Situations", IEEE
+Transactions on Aerospace and Electronic Systems, vol. 19, no. 4, pp. 608-621, 1983.</li>
+<li>W. J. Albersheim, "A Closed-Form Approximation to Robertson's Detection
+Characteristics", Proceedings of the IEEE, vol. 69, no. 7, p. 839, 1981.</li>
+<li>D. C. Rife and R. R. Boorstyn, "Single-Tone Parameter Estimation from Discrete-Time
+Observations", IEEE Transactions on Information Theory, vol. 20, no. 5, pp. 591-598, 1974.</li>
+</ol>
+</body></html>"""
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--browser")
+    args = ap.parse_args()
+    html = DOCS / "report.html"
+    html.write_text(build_html(), encoding="utf-8")
+    browser = args.browser or next(
+        (b for b in BROWSERS if Path(b).exists() or shutil.which(b)), None
+    )
+    if browser is None:
+        print(f"wrote {html}; no Edge or Chrome found, print it to PDF by hand")
+        return
+    pdf = DOCS / "report.pdf"
+    subprocess.run(
+        [
+            browser,
+            "--headless",
+            "--disable-gpu",
+            "--no-pdf-header-footer",
+            f"--print-to-pdf={pdf}",
+            html.resolve().as_uri(),
+        ],
+        check=True,
+        timeout=120,
+    )
+    print(f"wrote {html} and {pdf} ({pdf.stat().st_size / 1e6:.2f} MB)")
+
+
+if __name__ == "__main__":
+    main()

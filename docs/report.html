@@ -1,0 +1,173 @@
+<!doctype html><html><head><meta charset="utf-8">
+<title>FMCW Radar Pipeline from Raw ADC to 3D Point Cloud, Evaluated on Measured Automotive Data: design report</title><style>
+    @page { size: A4; margin: 15mm 14mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 9.6pt; line-height: 1.36;
+           color: #1a1a1a; }
+    h1 { font-size: 15.5pt; margin: 0 0 2pt 0; }
+    h2 { font-size: 12pt; margin: 12pt 0 4pt 0; border-bottom: 1px solid #bbb; }
+    .sub { color: #555; margin-bottom: 8pt; }
+    .abstract { background: #f3f5f8; padding: 7pt 10pt; border-left: 3px solid #1f5fa8; }
+    table { border-collapse: collapse; margin: 6pt 0; font-size: 8.5pt; width: 100%; }
+    th, td { border-bottom: 1px solid #ddd; padding: 2.2pt 5pt; text-align: left; }
+    th { background: #eef1f5; }
+    figure { margin: 6pt 0; page-break-inside: avoid; }
+    figcaption { font-size: 8.3pt; color: #444; }
+    code { font-size: 8.5pt; }
+    .refs li { font-size: 8.5pt; }
+    </style></head><body>
+<h1>FMCW Radar Pipeline from Raw ADC to 3D Point Cloud, Evaluated on Measured Automotive Data</h1>
+<div class="sub">Design report. Adan Khalid, BE Electrical Engineering, NUST College of
+Electrical and Mechanical Engineering.</div>
+<div class="abstract"><b>Summary.</b> Raw samples from a 77 GHz TI AWR1843 radar (2 transmit
+and 4 receive antennas) are turned into a point cloud of range, azimuth and radial speed, and
+every stage is checked against simulated targets with known truth and against labelled road
+users in recordings from a university campus. On 9 held-out recordings
+with moving road users, the final chain puts a radar point within 0.5 m of
+79.8 % of 7,560 moving pedestrians, cyclists and cars
+(standard chain 75.7 %, minimal chain
+37.2 %; chance level 13.9 %), with
+9.2 stray moving points per frame against 13.6 and
+23.7.</div>
+
+<h2>1. Radar and data</h2>
+<p>Data: University of Washington, "Raw ADC Data of 77GHz MMWave radar for Automotive
+Object Detection" (IEEE DataPort, doi 10.21227/xm40-jx59, CC BY 4.0): 22 recordings of about
+30 s on four days in 2019, one MAT file of 128 samples × 255 chirp loops × 4 receivers ×
+2 transmitters per frame at 30 frames per second, and camera-based labels (class and centre
+position) for every frame. Settings were chosen on two recording days (2019-04-09 and
+2019-04-30, every third frame) and scored on the other two (2019-05-09 and 2019-05-29, every
+frame), so whole recordings stay on one side. Because frames of one recording are nearly the
+same, intervals below come from resampling whole recordings.</p>
+<p>Conventions were checked against the labels rather than assumed (two tuning
+recordings, moving objects, 1.5 m gate):</p>
+<table><thead><tr><th>Recording</th><th>Variant</th><th>Found</th><th>Median angle error (deg)</th><th>Speed sign agrees</th></tr></thead><tbody><tr><td>2019_04_30_mlms000</td><td>as computed</td><td>0.999</td><td>0.817</td><td>0.985</td></tr><tr><td>2019_04_30_mlms000</td><td>range flipped</td><td>0.424</td><td>2.51</td><td>0.829</td></tr><tr><td>2019_04_30_mlms000</td><td>angle flipped</td><td>0.336</td><td>6.09</td><td>0.678</td></tr><tr><td>2019_04_09_pms1000</td><td>as computed</td><td>1</td><td>1.9</td><td>0.986</td></tr><tr><td>2019_04_09_pms1000</td><td>range flipped</td><td>0.415</td><td>4.19</td><td>0.458</td></tr><tr><td>2019_04_09_pms1000</td><td>angle flipped</td><td>0.704</td><td>6.34</td><td>0.843</td></tr></tbody></table>
+
+<h2>2. Requirements and radar design</h2>
+<p>The chirp is fixed by the recordings: 21 MHz/us slope, 128 complex samples at 4 Msps
+(32 us, a sampled sweep of 672 MHz), and the two transmitters taking turns every 60 us, so the
+same transmitter repeats every 120 us. The scene's needs come from the labels of the tuning
+days.</p>
+<table><thead><tr><th>Quantity</th><th>Formula</th><th>This radar</th><th>Scene needs</th><th>Result</th></tr></thead><tbody><tr><td>Range resolution (bin spacing)</td><td>c / (2 B<sub>s</sub>)</td><td>0.223 m</td><td>≤ 0.5 m</td><td>pass (Hann main lobe 1.47 bins wide at 3 dB)</td></tr><tr><td>Maximum range (sampling limit)</td><td>c f<sub>s</sub> / (2 S)</td><td>28.6 m</td><td>≥ 26 m (farthest label 25.6 m)</td><td>pass</td></tr><tr><td>Speed resolution</td><td>λ / (2 N T<sub>c</sub>)</td><td>0.0633 m/s</td><td>≤ 0.2 m/s</td><td>pass</td></tr><tr><td>Maximum speed</td><td>λ / (4 T<sub>c</sub>)</td><td>±8.08 m/s</td><td>≥ 11.4 m/s (fastest label)</td><td>fail (3.7 % of car labels wrap)</td></tr><tr><td>Angle resolution</td><td>λ / (N<sub>v</sub> d)</td><td>14.3°</td><td>≤ 10°</td><td>fail</td></tr><tr><td>Processing time per frame</td><td>measured, one thread</td><td>37.2 ms</td><td>≤ 33.3 ms (30 frames per second)</td><td>fail in Python</td></tr></tbody></table>
+<p>Link budget (12 dBm transmit power and 15 dB noise figure from the AWR1843 data sheet,
+10.5 dBi peak antenna gain from the board guide, window loss and 3 dB assumed losses,
+Albersheim's equation for Pd 0.9 and Pfa 1e-4 with 8 channels): a −5 dBsm pedestrian at the
+28.6 m sampling limit has 15.6 dB of margin at boresight, so there
+range is set by the ADC sample rate, not by power. At the ±50° edge of the scored area the
+antenna pattern costs 12 dB two-way and the margin drops to 3.6 dB; a
+fluctuating (Swerling 1) pedestrian there would be 4.1
+dB short. The digital filters also need a transition band near the band edge, and the last
+range bins hold leakage wrapped round from zero range, so points beyond 27.6 m are not
+scored.</p>
+
+<h2>3. Signal chain</h2>
+<p>Range FFT over the samples of each chirp; Doppler FFT over the 255 chirp loops; the
+2 × 4 antennas combined into 8 virtual antennas; the power summed over them; 2-D CFAR with a
+threshold factor computed for the sum of 8 channels (Gamma-distributed noise, the classical
+non-coherent integration case); peak grouping (one point per local maximum); parabolic
+refinement of range and speed; a zero-padded angle FFT per detection; and the range shift
+caused by the target's own Doppler frequency removed. The same chain is written in Python
+(<code>src/fmcwpipe</code>, used for every number here) and in MATLAB
+(<code>matlab/+fmcw</code>, not yet run).</p>
+<figure><img src="../reports/figures/pipeline_stages.png" style="width:100%" alt="One held-out frame through every stage."><figcaption>One held-out frame through every stage.</figcaption></figure>
+
+<h2>4. Checks against simulated truth</h2>
+<p>The simulator moves each target during and between chirps. The accuracy figures below are
+for frames without the second transmitter's motion phase, as the comparison with the labels
+suggests (section 5); with that phase and no correction, the angle error at 6 m/s would be
+4.4°. At −20 dB per raw sample, which in the range-Doppler
+map is −20 + 10 log10(128 × 255) − 3.5 dB window loss ≈ 22 dB (moving road users in the
+recordings have a median of 20 dB against the CA-CFAR noise
+estimate and 28 dB against the OS-CFAR one), the RMS errors
+are 4.8 mm, 1.19 mm/s and 0.21°, well
+inside a resolution cell. At high SNR the range error levels off at about
+2.6 mm (0.011 of a bin) for moving and
+stationary targets alike, so the floor comes from the peak fit itself, not from motion during
+the frame. The Cramér-Rao bound
+(Rife and Boorstyn) is drawn for reference; it assumes no window, so the windowed chain stays
+above it. Zero padding the angle FFT to 64 points with interpolation cuts the angle error from
+4.87 to 0.129 degrees RMS.</p>
+<figure><img src="../reports/figures/sim_accuracy.png" style="width:100%" alt="Simulated targets: detection rate and RMS errors against SNR per raw sample, with the Cramér-Rao bound."><figcaption>Simulated targets: detection rate and RMS errors against SNR per raw sample, with the Cramér-Rao bound.</figcaption></figure>
+<p>False alarms on noise-only frames: with no windows the measured rate sits at the design
+value; with Hann windows it is slightly higher, because windowed cells are correlated and the
+training cells are less independent than the theory assumes.</p>
+<table><thead><tr><th>Windows</th><th>CFAR</th><th>Design Pfa</th><th>Measured Pfa</th><th>False alarms</th><th>Cells</th></tr></thead><tbody><tr><td>hann/hann</td><td>CA</td><td>0.001</td><td>0.0011</td><td>700</td><td>627300</td></tr><tr><td>hann/hann</td><td>CA</td><td>0.0001</td><td>0.00013</td><td>79</td><td>627300</td></tr><tr><td>hann/hann</td><td>OS</td><td>0.001</td><td>0.0011</td><td>694</td><td>627300</td></tr><tr><td>hann/hann</td><td>OS</td><td>0.0001</td><td>0.00013</td><td>82</td><td>627300</td></tr><tr><td>rect/rect</td><td>CA</td><td>0.001</td><td>0.001</td><td>640</td><td>627300</td></tr><tr><td>rect/rect</td><td>CA</td><td>0.0001</td><td>0.00011</td><td>66</td><td>627300</td></tr><tr><td>rect/rect</td><td>OS</td><td>0.001</td><td>0.001</td><td>645</td><td>627300</td></tr><tr><td>rect/rect</td><td>OS</td><td>0.0001</td><td>0.00011</td><td>69</td><td>627300</td></tr></tbody></table>
+<p>Windows: one strong target produces 90.8 sidelobe
+points with no window and 3.5 with Hann, and a target
+40 dB weaker six range bins away is found 0 % and
+100 % of the time.</p>
+<table><thead><tr><th>Window</th><th>Peak sidelobe (dB)</th><th>3 dB width (bins)</th><th>SNR loss (dB)</th><th>Sidelobe points</th><th>Weak target found</th></tr></thead><tbody><tr><td>rect</td><td>-13.3</td><td>0.906</td><td>0</td><td>90.8</td><td>0</td></tr><tr><td>hann</td><td>-31.5</td><td>1.47</td><td>1.76</td><td>3.5</td><td>1</td></tr><tr><td>hamming</td><td>-42.6</td><td>1.31</td><td>1.34</td><td>8.15</td><td>0.95</td></tr><tr><td>blackman</td><td>-58.1</td><td>1.66</td><td>2.37</td><td>3.4</td><td>1</td></tr><tr><td>chebyshev60</td><td>-55.9</td><td>1.47</td><td>1.81</td><td>3.6</td><td>1</td></tr><tr><td>taylor35</td><td>-34.2</td><td>1.19</td><td>0.897</td><td>16.6</td><td>0</td></tr></tbody></table>
+
+<h2>5. Design choices on the tuning days</h2>
+<p>Each change was added to the best chain so far and kept only if it helped. "Found" is a
+radar point within 0.5 m of a moving labelled road user; the chance column is the same test
+with the labels moved to random angles at the same range.</p>
+<table><thead><tr><th>Settings</th><th>Found</th><th>Chance</th><th>Stray moving pts/frame</th><th>Angle err (deg)</th><th>Points/frame</th></tr></thead><tbody><tr><td>Minimal: no windows, 8-point angle FFT, CA-CFAR</td><td>43.0 %</td><td>14.1 %</td><td>21.6</td><td>3.13</td><td>80.1</td></tr><tr><td>+ Hann windows</td><td>42.0 %</td><td>11.5 %</td><td>15</td><td>3.13</td><td>47.8</td></tr><tr><td>+ Blackman windows</td><td>42.0 %</td><td>11.1 %</td><td>12.7</td><td>3.13</td><td>41.6</td></tr><tr><td>+ Chebyshev 60 dB windows</td><td>42.0 %</td><td>11.7 %</td><td>14.5</td><td>3.13</td><td>47.3</td></tr><tr><td>Standard: Hann, angle FFT padded to 64, CA-CFAR</td><td>88.4 %</td><td>13.7 %</td><td>12.3</td><td>1.02</td><td>47.8</td></tr><tr><td>Final: standard + OS-CFAR</td><td>90.5 %</td><td>15.3 %</td><td>7.91</td><td>1.01</td><td>49.2</td></tr><tr><td>standard + clutter removal</td><td>88.7 %</td><td>11.5 %</td><td>12.7</td><td>1.06</td><td>40.6</td></tr><tr><td>standard + TDM correction</td><td>81.6 %</td><td>14.2 %</td><td>12.6</td><td>1.43</td><td>47.8</td></tr></tbody></table>
+<p>Hann windows do not find more objects but remove many sidelobe points; zero padding with
+interpolation is the largest gain, because an 8-point angle FFT moves points up to about 9°
+away from the object; OS-CFAR keeps the found rate and cuts stray points, and the false-alarm
+sweep shows it ahead of CA-CFAR at every operating point tried. Static clutter removal deletes
+parked objects without helping moving ones.</p>
+<figure><img src="../reports/figures/cfar_operating_curve.png" style="width:70%" alt="Found within 0.5 m against stray moving points per frame, CA and OS-CFAR, design Pfa from 1e-2 to 1e-6."><figcaption>Found within 0.5 m against stray moving points per frame, CA and OS-CFAR, design Pfa from 1e-2 to 1e-6.</figcaption></figure>
+<p>TDM motion correction. In each loop TX2 fires 60 us after TX1, so in theory a moving
+target's TX2 echo carries an extra phase. Against the labels (strongest moving point of each
+object), the correction makes things worse:</p>
+<table><thead><tr><th>Variant</th><th>Median angle error (deg)</th><th>Angle error slope (deg per m/s)</th></tr></thead><tbody><tr><td>no correction (chosen)</td><td>1.12</td><td>+0.09</td></tr><tr><td>TDM motion correction</td><td>1.48</td><td>-0.50</td></tr><tr><td>TX2 phase calibration (-0.67 rad removed)</td><td>2.40</td><td>+0.02</td></tr><tr><td>calibration + TDM correction</td><td>2.55</td><td>-0.50</td></tr></tbody></table>
+<p>Without the correction the angle error does not depend on speed; with it, it gains the
+same sign as in simulation when the correction is applied to data without the motion
+phase (there about -0.7° per m/s; against noisy labelled speeds the slope comes out smaller).
+A direct
+check of the phase between the two transmitter halves is less clean (a fixed offset of about
+-0.67 rad and a large spread), and removing that offset shifts all angles by
+about 2°. The chain therefore uses neither; the cause is not settled.</p>
+<figure><img src="../reports/figures/tdm_real.png" style="width:70%" alt="Tuning days: median angle error against labelled radial speed for four variants."><figcaption>Tuning days: median angle error against labelled radial speed for four variants.</figcaption></figure>
+
+<h2>6. Results on the held-out days</h2>
+<p>Minimal: no windows, 8-point angle FFT, CA-CFAR. Standard: Hann windows, 64-point angle
+FFT with interpolation, range-Doppler coupling correction, CA-CFAR. Final: standard with
+OS-CFAR. All three were run once on
+the held-out days; brackets are 95 % intervals from resampling recordings.</p>
+<table><thead><tr><th>Measure (moving road users)</th><th>Minimal</th><th>Standard</th><th>Final</th><th>Chance</th></tr></thead><tbody><tr><td>Moving road users with a point within 0.5 m</td><td>37.2 % (26.2 to 45.7 %)</td><td>75.7 % (63.5 to 86.6 %)</td><td>79.8 % (68.9 to 89.4 %)</td><td>13.9 %</td></tr><tr><td>Moving road users with a point within 1 m</td><td>69.3 % (53.6 to 80.4 %)</td><td>94.1 % (90.0 to 97.6 %)</td><td>96.0 % (93.3 to 98.3 %)</td><td>30.7 %</td></tr><tr><td>&nbsp;&nbsp;pedestrians (3,241), within 1 m</td><td>75.1 %</td><td>96.9 %</td><td>97.8 %</td><td>32.5 %</td></tr><tr><td>&nbsp;&nbsp;cyclists (3,313), within 1 m</td><td>68.4 %</td><td>94.8 %</td><td>95.8 %</td><td>29.5 %</td></tr><tr><td>&nbsp;&nbsp;cars (1,006), within 1 m</td><td>53.3 %</td><td>82.9 %</td><td>90.9 %</td><td>28.7 %</td></tr><tr><td>Median angle error, objects all three find (deg)</td><td>2.91</td><td>1.87</td><td>1.94</td><td></td></tr><tr><td>Median angle error, objects each finds (deg)</td><td>2.91</td><td>1.68</td><td>1.74</td><td></td></tr><tr><td>Median range error (m)</td><td>0.22</td><td>0.21</td><td>0.21</td><td></td></tr><tr><td>Median speed error (m/s)</td><td>0.47</td><td>0.46</td><td>0.43</td><td></td></tr><tr><td>Speed-matched (strongest moving point within 0.5 m/s)</td><td>44.0 %</td><td>51.8 %</td><td>54.5 %</td><td></td></tr><tr><td>Stray moving points per frame</td><td>23.7</td><td>13.6</td><td>9.2</td><td></td></tr><tr><td>Share of moving points on a labelled object</td><td>43 %</td><td>30 %</td><td>47 %</td><td></td></tr><tr><td>Points per frame</td><td>77.4</td><td>47.4</td><td>50.5</td><td></td></tr><tr><td>Processing time per frame, median (ms)</td><td>29.0</td><td>29.4</td><td>37.2</td><td></td></tr></tbody></table>
+<p>Per recording, the final chain's found rate within 1 m ranges from
+86.5 % to 100.0 % (minimal chain
+10.9 % to 91.9 %). Speed errors are dominated by
+the labels: radar and labelled speeds agree in scale (orthogonal-fit slope
+0.97 for cyclists and 1.16 for cars), while for pedestrians the
+slope is 0.71. Static labelled objects (6,508) are found
+within 1.5 m (cars 2.5 m) at 0.984; 5,967 objects have
+no reference speed and are counted apart.</p>
+<figure><img src="../reports/figures/errors_test.png" style="width:100%" alt="Held-out days: range, angle and speed errors against the labelled positions."><figcaption>Held-out days: range, angle and speed errors against the labelled positions.</figcaption></figure>
+<p>Processing time per frame on Intel(R) Core(TM) i7-10610U CPU @ 1.80GHz (one process, one thread, Python with NumPy), in
+milliseconds:</p>
+<table><thead><tr><th>Chain</th><th>Load</th><th>Range FFT</th><th>Doppler FFT</th><th>CFAR</th><th>Points</th><th>Median total</th><th>95th percentile</th></tr></thead><tbody><tr><td>Minimal</td><td>4.89</td><td>11</td><td>15.8</td><td>1.19</td><td>0.525</td><td>29</td><td>34.1</td></tr><tr><td>Standard</td><td>4.67</td><td>10.8</td><td>16.1</td><td>1.16</td><td>0.759</td><td>29.4</td><td>33.3</td></tr><tr><td>Final</td><td>4.83</td><td>10.8</td><td>15.9</td><td>10.8</td><td>0.765</td><td>37.2</td><td>43.3</td></tr></tbody></table>
+
+<h2>7. Limitations</h2>
+<ul>
+<li>Labels come from a camera detector with a depth estimate, so errors against them include
+the label's own error; the simulated checks show the chain's own accuracy.</li>
+<li>"Found" means a point within a distance of the labelled centre, not that the point came
+from that object; the chance level and the stray-point count bound how much that matters.
+Unlabelled road users make the stray-point count an upper bound on false points.</li>
+<li>No antenna channel calibration is applied; angle errors include any channel mismatch.</li>
+<li>The virtual array is one horizontal line: no elevation. Cars above ±8.08 m/s alias in
+speed.</li>
+<li>The MATLAB version has not been run yet; every number here comes from the Python code.</li>
+<li>Daytime recordings from one campus in 2019, from a parked radar; no hardware of my own.</li>
+</ul>
+
+<h2>References</h2>
+<ol class="refs">
+<li>X. Gao, S. Luo, G. Xing, S. Roy, X. Liu, "Raw ADC Data of 77GHz MMWave radar for Automotive
+Object Detection", IEEE DataPort, 2022, doi 10.21227/xm40-jx59.</li>
+<li>X. Gao et al., "RAMP-CNN: A Novel Neural Network for Enhanced Automotive Radar Object
+Recognition", IEEE Sensors Journal, vol. 21, no. 4, pp. 5119-5132, 2021.</li>
+<li>Texas Instruments, "AWR1843 Single-Chip 77- and 79-GHz FMCW Radar Sensor", data sheet
+SWRS222D, 2024; "xWR1843 Evaluation Module (xWR1843BOOST) Single-Chip mmWave Sensing
+Solution", user's guide SPRUIM4B, 2020.</li>
+<li>H. Rohling, "Radar CFAR Thresholding in Clutter and Multiple Target Situations", IEEE
+Transactions on Aerospace and Electronic Systems, vol. 19, no. 4, pp. 608-621, 1983.</li>
+<li>W. J. Albersheim, "A Closed-Form Approximation to Robertson's Detection
+Characteristics", Proceedings of the IEEE, vol. 69, no. 7, p. 839, 1981.</li>
+<li>D. C. Rife and R. R. Boorstyn, "Single-Tone Parameter Estimation from Discrete-Time
+Observations", IEEE Transactions on Information Theory, vol. 20, no. 5, pp. 591-598, 1974.</li>
+</ol>
+</body></html>
