@@ -1,0 +1,16 @@
+quantity,symbol,formula,value,unit
+ADC sampling time,T_s,N_s / f_s,32,us
+Sampled bandwidth,B_s,S * T_s,672,MHz
+Centre of sampled band,f_c,f0 + B_s / 2,77.336,GHz
+Wavelength,lambda,c / f_c,3.87649,mm
+Same-transmitter chirp interval,T_c,N_tx * T_chirp,120,us
+Range resolution,dR,c / (2 B_s),0.22306,m
+Maximum range,R_max,c f_s / (2 S) (complex),28.5517,m
+Speed resolution,dv,lambda / (2 N_loops T_c),0.0633414,m/s
+Maximum unambiguous speed,v_max,lambda / (4 T_c),8.07603,m/s
+Angle resolution at boresight,dtheta,1 / (N_virtual * d / lambda) rad,14.3239,degrees
+Unambiguous field of view (half),theta_max,asin(lambda / (2 d)),90,degrees
+Active chirp time per frame,T_active,N_loops * N_tx * T_chirp,30.6,ms
+Duty cycle,,T_active / T_frame,91.8,%
+Raw data per frame,,N_s N_loops N_rx N_tx * 4 B,1.04448,MB
+Raw data rate,,frame bytes / T_frame,31.3344,MB/s

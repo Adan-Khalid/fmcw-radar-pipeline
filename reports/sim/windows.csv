@@ -1,0 +1,7 @@
+window,peak_sidelobe_db,mainlobe_3db_width_bins,processing_loss_db,ghost_points_per_strong_target,weak_target_found_rate,trials
+rect,-13.2619,0.90625,0,90.8,0,20
+hann,-31.4676,1.46875,1.76091,3.5,1,20
+hamming,-42.6181,1.3125,1.3444,8.15,0.95,20
+blackman,-58.1089,1.65625,2.37231,3.4,1,20
+chebyshev60,-55.9388,1.46875,1.81063,3.6,1,20
+taylor35,-34.1926,1.1875,0.89697,16.65,0,20

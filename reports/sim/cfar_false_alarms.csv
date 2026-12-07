@@ -1,0 +1,9 @@
+cfar,design_pfa,measured_pfa,false_alarms,cells,windows
+ca,0.001,0.00111589,700,627300,hann/hann
+ca,0.0001,0.000125937,79,627300,hann/hann
+os,0.001,0.00110633,694,627300,hann/hann
+os,0.0001,0.000130719,82,627300,hann/hann
+ca,0.001,0.00102025,640,627300,rect/rect
+ca,0.0001,0.000105213,66,627300,rect/rect
+os,0.001,0.00102822,645,627300,rect/rect
+os,0.0001,0.000109995,69,627300,rect/rect

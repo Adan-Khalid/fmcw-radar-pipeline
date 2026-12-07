@@ -1,0 +1,19 @@
+# Inputs of the link budget (scripts/radar_limits.py). Every value names its source.
+
+transmit_power_dbm: 12.0        # AWR1843 data sheet SWRS222D, 7.7 RF Specification, "Output power 12 dBm"
+noise_figure_db: 15.0           # same table: 15 dB for 77 to 81 GHz (the sampled band starts at 77.0 GHz)
+antenna_gain_dbi: 10.5          # AWR1843BOOST user's guide SPRUIM4B, 2.7 Antenna: "peak gain is > 10.5 dBi" (TX and RX each)
+reference_temperature_k: 290.0  # standard noise reference
+other_losses_db: 3.0            # assumed: radome, feed lines, implementation; not published for this board
+beam_edge_loss_db: 6.0         # SPRUIM4B 2.7: horizontal 6 dB beamwidth about +-50 degrees (edge of the scored area), one way
+
+# Detection requirement for the link budget (Albersheim's equation)
+required_pd: 0.9
+required_pfa: 1.0e-4
+
+# Radar cross-sections used to draw the curves. Assumed round values, not measured here;
+# the real-data figure shows where the measured objects fall.
+rcs_dbsm:
+  pedestrian: -5.0
+  cyclist: 0.0
+  car: 10.0
