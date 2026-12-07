@@ -1,0 +1,33 @@
+# Radar recordings and derived caches never go into git (see data/README.md)
+data/*
+!data/README.md
+*.zip
+*.mat
+*.npy
+*.npz
+*.h5
+
+# MATLAB
+*.asv
+*.mex*
+slprj/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Local secrets and paths
+.env
+configs/paths.local.yaml
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

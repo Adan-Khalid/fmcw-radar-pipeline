@@ -1,0 +1,30 @@
+# Chirp settings of the recordings, copied from config.py in the dataset's repository:
+# https://raw.githubusercontent.com/Xiangyu-Gao/Raw_ADC_radar_dataset_for_automotive_object_detection/main/config.py
+# (read 2026-11-19). The name in brackets is the variable name in that file.
+# Anything not in config.py is marked "not in config.py" with where it comes from.
+
+carrier:
+  start_frequency_hz: 77.0e+9      # startFreqConst_GHz = 77.0
+  bandwidth_hz: 0.67e+9            # bandwidth_GHz = 0.67 (which part of the sweep this covers is a question in docs/REQUIREMENTS.md)
+  slope_hz_per_s: 21.0e+12         # freqSlopeConst_MHz_usec = 21.0
+
+chirp:
+  duration_s: 60.0e-6             # chirpDuration_usec = 60.0, "single chirp per antenna"
+  adc_samples: 128                # numAdcSamples = 128
+  sample_rate_hz: 4.0e+6           # digOutSampleRate = 4000.0 (ksps)
+  complex_samples: true           # not in config.py: the stored samples are complex I/Q (checked when the first frame is loaded)
+
+frame:
+  loops: 255                      # numLoops = 255; each loop is one chirp from TX1, then one from TX2
+  period_s: 0.03333333            # framePeriodicity_msec = 33.33333 (30 frames per second)
+
+antennas:
+  n_tx: 2                         # not in config.py: dataset README and docs/mimo.png
+  n_rx: 4                         # not in config.py: dataset README and docs/mimo.png
+  rx_spacing_wavelengths: 0.5     # not in config.py: docs/mimo.png shows RX spacing d, TX spacing 4d; d = half a wavelength is assumed (TI board layout); the antenna order and angle sign were checked against the labels, the spacing itself was not measured
+
+physics:
+  speed_of_light_m_per_s: 2.99792458e+8
+
+# Stored array order of one frame (file variable adcData): samples x chirp loops x RX x TX
+frame_shape: [128, 255, 4, 2]

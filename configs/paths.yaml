@@ -1,0 +1,19 @@
+# Where the recordings are on this machine. Raw data never goes into git.
+#
+# data_root is the folder that holds the sequence folders, for example
+#   <data_root>/2019_04_30_mlms000/radar_raw_frame/000002.mat
+# A relative path is read from the repository root.
+# To keep the recordings somewhere else, either set the environment variable
+# FMCW_DATA_ROOT (see .env.example) or put "data_root: <folder>" in
+# configs/paths.local.yaml, which git ignores. FMCW_DATA_ROOT wins over both files.
+
+data_root: data/raw
+
+# Folder names inside each sequence (as in the dataset archive)
+subfolders:
+  radar: radar_raw_frame
+  labels: text_labels
+  images: images_0
+
+# Small outputs that are kept in git
+reports: reports
