@@ -29,6 +29,7 @@ def load_numbers() -> dict:
     for key, q in (
         ("range_res", "Range resolution"),
         ("max_range", "Maximum range"),
+        ("axis_range", "Range axis end (sampling limit)"),
         ("speed_res", "Speed resolution"),
         ("max_speed", "Maximum unambiguous speed"),
         ("angle_res", "Angle resolution at boresight"),

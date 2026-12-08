@@ -47,17 +47,17 @@ recordings, moving objects, 1.5 m gate):</p>
 (32 us, a sampled sweep of 672 MHz), and the two transmitters taking turns every 60 us, so the
 same transmitter repeats every 120 us. The scene's needs come from the labels of the tuning
 days.</p>
-<table><thead><tr><th>Quantity</th><th>Formula</th><th>This radar</th><th>Scene needs</th><th>Result</th></tr></thead><tbody><tr><td>Range resolution (bin spacing)</td><td>c / (2 B<sub>s</sub>)</td><td>0.223 m</td><td>≤ 0.5 m</td><td>pass (Hann main lobe 1.47 bins wide at 3 dB)</td></tr><tr><td>Maximum range (sampling limit)</td><td>c f<sub>s</sub> / (2 S)</td><td>28.6 m</td><td>≥ 26 m (farthest label 25.6 m)</td><td>pass</td></tr><tr><td>Speed resolution</td><td>λ / (2 N T<sub>c</sub>)</td><td>0.0633 m/s</td><td>≤ 0.2 m/s</td><td>pass</td></tr><tr><td>Maximum speed</td><td>λ / (4 T<sub>c</sub>)</td><td>±8.08 m/s</td><td>≥ 11.4 m/s (fastest label)</td><td>fail (3.7 % of car labels wrap)</td></tr><tr><td>Angle resolution</td><td>λ / (N<sub>v</sub> d)</td><td>14.3°</td><td>≤ 10°</td><td>fail</td></tr><tr><td>Processing time per frame</td><td>measured, one thread</td><td>37.2 ms</td><td>≤ 33.3 ms (30 frames per second)</td><td>fail in Python</td></tr></tbody></table>
+<table><thead><tr><th>Quantity</th><th>Formula</th><th>This radar</th><th>Scene needs</th><th>Result</th></tr></thead><tbody><tr><td>Range resolution (bin spacing)</td><td>c / (2 B<sub>s</sub>)</td><td>0.223 m</td><td>≤ 0.5 m</td><td>pass (Hann main lobe 1.47 bins wide at 3 dB)</td></tr><tr><td>Maximum range (inside the IF band)</td><td>0.9 c f<sub>s</sub> / (2 S)</td><td>25.7 m</td><td>≥ 26 m (farthest label 25.6 m)</td><td>fail, narrowly: every label still lies inside</td></tr><tr><td>Speed resolution</td><td>λ / (2 N T<sub>c</sub>)</td><td>0.0633 m/s</td><td>≤ 0.2 m/s</td><td>pass</td></tr><tr><td>Maximum speed</td><td>λ / (4 T<sub>c</sub>)</td><td>±8.08 m/s</td><td>≥ 11.4 m/s (fastest label)</td><td>fail (3.7 % of car labels wrap)</td></tr><tr><td>Angle resolution</td><td>λ / (N<sub>v</sub> d)</td><td>14.3°</td><td>≤ 10°</td><td>fail</td></tr><tr><td>Processing time per frame</td><td>measured, one thread</td><td>37.2 ms</td><td>≤ 33.3 ms (30 frames per second)</td><td>fail in Python</td></tr></tbody></table>
 <p>Link budget (12 dBm transmit power and 15 dB noise figure from the AWR1843 data sheet,
 10.5 dBi peak antenna gain from the board guide, window loss and 3 dB assumed losses,
 Albersheim's equation for Pd 0.9 and Pfa 1e-4 with 8 channels): a −5 dBsm pedestrian at the
-28.6 m sampling limit has 15.6 dB of margin at boresight, so there
-range is set by the ADC sample rate, not by power. At the ±50° edge of the scored area the
-antenna pattern costs 12 dB two-way and the margin drops to 3.6 dB; a
-fluctuating (Swerling 1) pedestrian there would be 4.1
-dB short. The digital filters also need a transition band near the band edge, and the last
-range bins hold leakage wrapped round from zero range, so points beyond 27.6 m are not
-scored.</p>
+28.6 m end of the range axis has 15.6 dB of margin at
+boresight, so there range is set by the sample rate and the chip's filters
+(25.7 m), not by power. At the ±50° edge of the scored area the antenna pattern
+costs 12 dB two-way and the margin drops to 3.6 dB; a fluctuating
+(Swerling 1) pedestrian there would be 4.1 dB short.
+The digital filters also need a transition band near the band edge, and the last range bins
+hold leakage wrapped round from zero range, so points beyond 27.6 m are not scored.</p>
 
 <h2>3. Signal chain</h2>
 <p>Range FFT over the samples of each chirp; Doppler FFT over the 255 chirp loops; the

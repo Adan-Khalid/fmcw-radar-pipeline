@@ -20,7 +20,8 @@ limits = {
     'Wavelength',                       cfg.wavelength * 1e3,                   'mm'
     'Same-transmitter chirp interval',  cfg.chirpRepetition * 1e6,              'us'
     'Range resolution',                 cfg.rangeResolution,                    'm'
-    'Maximum range',                    cfg.maxRange,                           'm'
+    'Range axis end (sampling limit)',  cfg.maxRange,                           'm'
+    'Maximum range',                    cfg.usableRange,                        'm'
     'Speed resolution',                 cfg.speedResolution,                    'm/s'
     'Maximum unambiguous speed',        cfg.maxSpeed,                           'm/s'
     'Angle resolution at boresight',    cfg.angleResolutionDeg,                 'degrees'
@@ -84,7 +85,8 @@ for i = 1:size(objects, 1)
     fprintf('%-12s %5.0f dBsm %10.2f dB %16.2f dB %18.1f m\n', objects{i, 1}, rcs, snr10, ...
         snrMax, rPower);
 end
-fprintf('Maximum range set by the ADC sample rate: %.2f m\n', cfg.maxRange);
+fprintf('Range axis ends at %.2f m; the IF band passes echoes out to %.2f m\n', ...
+    cfg.maxRange, cfg.usableRange);
 
 fig = figure('Color', 'w', 'Position', [100 100 760 440]);
 rPlot = linspace(1, 60, 600);
@@ -94,7 +96,7 @@ for i = 1:size(objects, 1)
         'LineWidth', 1.5, 'DisplayName', sprintf('%s (%+g dBsm)', objects{i, 1}, objects{i, 2}));
 end
 yline(need8, 'k--', sprintf('needed for Pd %.1f, Pfa %g', pd, pfaReq), 'HandleVisibility', 'off');
-xline(cfg.maxRange, ':', sprintf('max range %.1f m', cfg.maxRange), 'HandleVisibility', 'off');
+xline(cfg.usableRange, ':', sprintf('max range %.1f m', cfg.usableRange), 'HandleVisibility', 'off');
 hold off
 grid on
 xlabel('Range (m)')

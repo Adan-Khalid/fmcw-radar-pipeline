@@ -60,7 +60,7 @@ flowchart LR
     I --> J["Checks: simulated truth<br/>and labelled road users"]
 ```
 
-1. **Range.** The radar sends chirps, tones whose frequency rises in a straight line. Mixing the echo with the chirp being sent gives a tone whose frequency grows with the distance of the object. An FFT over the 128 samples of each chirp sorts the echoes by range: one bin is 0.223 m, up to 28.6 m.
+1. **Range.** The radar sends chirps, tones whose frequency rises in a straight line. Mixing the echo with the chirp being sent gives a tone whose frequency grows with the distance of the object. An FFT over the 128 samples of each chirp sorts the echoes by range: one bin is 0.223 m, and the chip's filters pass echoes out to 25.7 m.
 2. **Speed.** A moving object shifts the phase of its echo a little from one chirp to the next. An FFT over 255 chirps turns that phase step into radial speed: one bin is 0.0633 m/s, up to ±8.08 m/s.
 3. **Angle.** Two transmitters taking turns (time-division MIMO) and four receivers act like a row of eight antennas. An FFT across them, padded to 64 points, gives the direction of each detection.
 4. **Detection (CFAR).** Each cell of the range-Doppler map is compared with the cells around it, so the threshold rises where the background is strong. The threshold is set for the sum of eight antennas; for one antenna the formulas reduce to the textbook ones (derivation in [docs/LEARNING.md](docs/LEARNING.md), section 5). On simulated noise it gives a false-alarm rate of 0.00013 per cell where it was set for 0.0001, and 0.00011 with no windows: the small excess comes from the windows making neighbouring cells correlated.
@@ -80,12 +80,12 @@ The maths of each step, with questions and short answers, is in [docs/LEARNING.m
 | Quantity | Formula | Value | The scene needs | |
 | --- | --- | --- | --- | --- |
 | Range resolution (bin spacing) | c / (2 B_s), B_s = 672 MHz sampled | 0.223 m | ≤ 0.5 m | pass |
-| Maximum range | c f_s / (2 S), complex samples | 28.6 m | ≥ 26 m (farthest label 25.6 m) | pass |
+| Maximum range | 0.9 c f_s / (2 S): the chip's filters pass 90 % of the complex band | 25.7 m | ≥ 26 m (farthest label 25.6 m) | fail, narrowly: every label still lies inside |
 | Speed resolution | λ / (2 N T_c) | 0.0633 m/s | ≤ 0.2 m/s | pass |
 | Maximum speed | λ / (4 T_c), T_c = 120 us | ±8.08 m/s | ≥ 11.4 m/s (fastest label) | fail: 3.7 % of car labels wrap around |
 | Angle resolution | λ / (N d), 8 antennas | 14.3° | ≤ 10° | fail: side-by-side objects merge |
 
-A link budget with the chip's data-sheet values leaves a −5 dBsm pedestrian 15.6 dB above the detection requirement at 28.6 m straight ahead, so there the range is set by the ADC sample rate, not by transmit power. At the ±50° edge of the antenna beam the margin is 3.6 dB, and a fluctuating target would fall short there. Details: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
+A link budget with the chip's data-sheet values leaves a −5 dBsm pedestrian 15.6 dB above the detection requirement even at 28.6 m (the end of the range axis) straight ahead, so there the range is set by the sample rate and the chip's filters, not by transmit power. At the ±50° edge of the antenna beam the margin is 3.6 dB, and a fluctuating target would fall short there. Details: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ### Design choices, one at a time
 

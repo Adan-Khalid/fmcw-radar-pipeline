@@ -1,5 +1,5 @@
-object,rcs_dbsm,snr_per_channel_at_10m_db,snr_per_channel_at_max_range_db,required_snr_per_channel_db,margin_at_max_range_boresight_db,margin_at_max_range_beam_edge_db,margin_at_max_range_beam_edge_fluctuating_db,detection_range_by_power_m,max_range_by_sampling_m,limited_by
-pedestrian,-5,38.3627,20.1375,4.56214,15.5754,3.57535,-4.11634,69.98,28.5517,sampling
-cyclist,0,43.3627,25.1375,4.56214,20.5754,8.57535,0.883658,93.32,28.5517,sampling
-car,10,53.3627,35.1375,4.56214,30.5754,18.5754,10.8837,165.96,28.5517,sampling
-inputs,,,,4.56214,,,,,28.5517,"window loss 3.52 dB (hann/hann), other losses 3.0 dB, single-channel requirement 11.67 dB, Pd 0.9, Pfa 0.0001; Swerling 1 single look needs 19.37 dB (fluctuation loss 7.69 dB); beam edge two-way 12 dB"
+object,rcs_dbsm,snr_per_channel_at_10m_db,snr_per_channel_at_max_range_db,required_snr_per_channel_db,margin_at_max_range_boresight_db,margin_at_max_range_beam_edge_db,margin_at_max_range_beam_edge_fluctuating_db,detection_range_by_power_m,max_range_by_sampling_m,usable_range_m,limited_by
+pedestrian,-5,38.3627,20.1375,4.56214,15.5754,3.57535,-4.11634,69.98,28.5517,25.6965,IF band
+cyclist,0,43.3627,25.1375,4.56214,20.5754,8.57535,0.883658,93.32,28.5517,25.6965,IF band
+car,10,53.3627,35.1375,4.56214,30.5754,18.5754,10.8837,165.96,28.5517,25.6965,IF band
+inputs,,,,4.56214,,,,,28.5517,25.6965,"window loss 3.52 dB (hann/hann), other losses 3.0 dB, single-channel requirement 11.67 dB, Pd 0.9, Pfa 0.0001; Swerling 1 single look needs 19.37 dB (fluctuation loss 7.69 dB); beam edge two-way 12 dB"

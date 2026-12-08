@@ -17,7 +17,8 @@ function cfg = radarConfig()
 %     wavelength         = c / centerFrequency
 %     chirpRepetition    = nTx * chirpDuration         (same-transmitter interval)
 %     rangeResolution    = c / (2 * sampledBandwidth)
-%     maxRange           = c * maxBeatFrequency / (2 * slope)
+%     maxRange           = c * maxBeatFrequency / (2 * slope)   (end of the range axis)
+%     usableRange        = ifBandFraction * maxRange            (inside the IF band)
 %     speedResolution    = wavelength / (2 * loops * chirpRepetition)
 %     maxSpeed           = wavelength / (4 * chirpRepetition)
 %     angleResolutionDeg = 1 / (nVirtual * rxSpacing) radians, in degrees
@@ -59,6 +60,10 @@ else
     cfg.maxBeatFrequency = 0.5 * cfg.sampleRate;  % real: 0 to fs/2
 end
 cfg.maxRange = cfg.c * cfg.maxBeatFrequency / (2 * cfg.slope);
+% TI gives the IF bandwidth as 0.9 x fs in complex 1x mode (SWRA553A, section 2.1.1),
+% so echoes beyond 90 % of the range axis fall on the filter edge.
+cfg.ifBandFraction = 0.9;
+cfg.usableRange = cfg.ifBandFraction * cfg.maxRange;
 
 % Speed
 cfg.speedResolution = cfg.wavelength / (2 * cfg.loops * cfg.chirpRepetition);

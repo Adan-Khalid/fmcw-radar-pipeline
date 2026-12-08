@@ -21,6 +21,7 @@ def test_range_limits(cfg):
     assert cfg.max_range_m == pytest.approx(28.55, abs=0.01)
     # 128 bins of one resolution cell each cover the whole unambiguous range
     assert cfg.max_range_m == pytest.approx(cfg.adc_samples * cfg.range_resolution_m)
+    assert cfg.usable_range_m == pytest.approx(25.70, abs=0.01)
 
 
 def test_speed_limits(cfg):

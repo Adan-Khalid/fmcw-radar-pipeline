@@ -14,6 +14,11 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_RADAR_CONFIG = REPO_ROOT / "configs" / "radar.yaml"
 
+# Share of the sampled band that the receiver's filters pass: TI gives the IF bandwidth
+# as 0.9 x f_s in complex 1x mode and 0.9 x f_s / 2 for real samples (application
+# report SWRA553A, section 2.1.1).
+IF_BAND_FRACTION = 0.9
+
 
 @dataclass(frozen=True)
 class RadarConfig:
@@ -79,8 +84,17 @@ class RadarConfig:
 
     @property
     def max_range_m(self) -> float:
-        """c f_b,max / (2 S)."""
+        """c f_b,max / (2 S): the end of the range axis (the sampling limit).
+
+        The receiver's filters pass only the first 90 % of this band, so echoes
+        beyond usable_range_m are attenuated.
+        """
         return self.c * self.max_beat_frequency_hz / (2.0 * self.slope_hz_per_s)
+
+    @property
+    def usable_range_m(self) -> float:
+        """0.9 c f_b,max / (2 S): the farthest range inside the receiver's IF band."""
+        return IF_BAND_FRACTION * self.max_range_m
 
     # Speed --------------------------------------------------------------
     @property
@@ -194,10 +208,17 @@ def limits_table(cfg: RadarConfig) -> list[dict]:
             "unit": "m",
         },
         {
-            "quantity": "Maximum range",
-            "symbol": "R_max",
+            "quantity": "Range axis end (sampling limit)",
+            "symbol": "R_s",
             "formula": "c f_s / (2 S) (complex)",
             "value": cfg.max_range_m,
+            "unit": "m",
+        },
+        {
+            "quantity": "Maximum range",
+            "symbol": "R_max",
+            "formula": "0.9 c f_s / (2 S) (IF band, complex 1x)",
+            "value": cfg.usable_range_m,
             "unit": "m",
         },
         {

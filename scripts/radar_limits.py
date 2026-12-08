@@ -112,7 +112,8 @@ def main():
                 - fluctuation_loss,
                 "detection_range_by_power_m": r_power,
                 "max_range_by_sampling_m": cfg.max_range_m,
-                "limited_by": "sampling" if r_power > cfg.max_range_m else "power",
+                "usable_range_m": cfg.usable_range_m,
+                "limited_by": "IF band" if r_power > cfg.usable_range_m else "power",
             }
         )
     budget.append(
@@ -124,6 +125,7 @@ def main():
             "snr_per_channel_at_max_range_db": float("nan"),
             "detection_range_by_power_m": float("nan"),
             "max_range_by_sampling_m": cfg.max_range_m,
+            "usable_range_m": cfg.usable_range_m,
             "limited_by": (
                 f"window loss {win_loss:.2f} dB ({s.range_window}/{s.doppler_window}), "
                 f"other losses {lb['other_losses_db']} dB, single-channel requirement "
@@ -151,11 +153,11 @@ def main():
         ha="right",
         fontsize=8,
     )
-    ax.axvline(cfg.max_range_m, color="#7f7f7f", ls=":", lw=1.2)
+    ax.axvline(cfg.usable_range_m, color="#7f7f7f", ls=":", lw=1.2)
     ax.text(
-        cfg.max_range_m + 0.7,
+        cfg.usable_range_m + 0.7,
         ax.get_ylim()[1] - 6,
-        f"max range\n{cfg.max_range_m:.1f} m",
+        f"max range\n{cfg.usable_range_m:.1f} m",
         fontsize=8,
         va="top",
     )

@@ -25,6 +25,7 @@ classdef TestFmcwChain < matlab.unittest.TestCase
             tc.verifyEqual(c.rangeResolution, 0.2231, 'AbsTol', 1e-4);
             tc.verifyEqual(c.maxRange, 28.55, 'AbsTol', 0.01);
             tc.verifyEqual(c.maxRange, c.adcSamples * c.rangeResolution, 'RelTol', 1e-12);
+            tc.verifyEqual(c.usableRange, 25.70, 'AbsTol', 0.01);
             tc.verifyEqual(c.wavelength, 3.8765e-3, 'RelTol', 1e-4);
             tc.verifyEqual(c.maxSpeed, 8.076, 'AbsTol', 1e-3);
             tc.verifyEqual(c.speedResolution, 0.06334, 'AbsTol', 1e-5);

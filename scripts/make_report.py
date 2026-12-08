@@ -90,11 +90,11 @@ def build_html() -> str:
             "pass (Hann main lobe 1.47 bins wide at 3 dB)",
         ],
         [
-            "Maximum range (sampling limit)",
-            "c f<sub>s</sub> / (2 S)",
+            "Maximum range (inside the IF band)",
+            "0.9 c f<sub>s</sub> / (2 S)",
             N["max_range"] + " m",
             f"≥ 26 m (farthest label {N['label_range_max']} m)",
-            "pass",
+            "fail, narrowly: every label still lies inside",
         ],
         [
             "Speed resolution",
@@ -294,13 +294,13 @@ days.</p>
 <p>Link budget (12 dBm transmit power and 15 dB noise figure from the AWR1843 data sheet,
 10.5 dBi peak antenna gain from the board guide, window loss and 3 dB assumed losses,
 Albersheim's equation for Pd 0.9 and Pfa 1e-4 with 8 channels): a −5 dBsm pedestrian at the
-28.6 m sampling limit has {N["lb_ped_margin_boresight"]} dB of margin at boresight, so there
-range is set by the ADC sample rate, not by power. At the ±50° edge of the scored area the
-antenna pattern costs 12 dB two-way and the margin drops to {N["lb_ped_margin_edge"]} dB; a
-fluctuating (Swerling 1) pedestrian there would be {N["lb_ped_margin_edge_fluct"].lstrip("-")}
-dB short. The digital filters also need a transition band near the band edge, and the last
-range bins hold leakage wrapped round from zero range, so points beyond 27.6 m are not
-scored.</p>
+{N["axis_range"]} m end of the range axis has {N["lb_ped_margin_boresight"]} dB of margin at
+boresight, so there range is set by the sample rate and the chip's filters
+({N["max_range"]} m), not by power. At the ±50° edge of the scored area the antenna pattern
+costs 12 dB two-way and the margin drops to {N["lb_ped_margin_edge"]} dB; a fluctuating
+(Swerling 1) pedestrian there would be {N["lb_ped_margin_edge_fluct"].lstrip("-")} dB short.
+The digital filters also need a transition band near the band edge, and the last range bins
+hold leakage wrapped round from zero range, so points beyond 27.6 m are not scored.</p>
 
 <h2>3. Signal chain</h2>
 <p>Range FFT over the samples of each chirp; Doppler FFT over the 255 chirp loops; the
