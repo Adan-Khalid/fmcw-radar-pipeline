@@ -9,11 +9,11 @@ a jump between antenna 4 and antenna 5:
     jump = angle(x5 * conj(x4) * exp(-j psi)),  psi from the steps inside each half.
 
 If the motion phase is present, jump = pi * f (a line of slope 1 against pi * f); if it
-was removed before the data were stored, jump = 0. A fixed phase difference between
-the TX1 and TX2 channels (no calibration) adds a constant b to either model. Both
-models are fitted and the one that leaves the smaller spread wins; its b is the
-calibration offset. The same measurement on simulated frames with and without the
-motion phase is the control.
+was removed before the data were stored, jump = 0. A fixed phase step between the two
+halves adds a constant b to either model. Both models are fitted and the one that leaves
+the smaller spread wins. b holds any TX2 offset and also the phase of RX1 against RX4,
+which meet at this jump; scripts/receiver_phase_check.py separates the two. The same
+measurement on simulated frames with and without the motion phase is the control.
 
 Writes reports/checks/tdm_phase.csv and reports/figures/tdm_phase.png.
 Usage: python scripts/tdm_phase_check.py [--step 10]

@@ -30,6 +30,7 @@ $PY scripts/found_controls.py --settings baseline hann_pad64 final
 $PY scripts/found_controls.py --split tuning --step 3 --settings $TUNING $SWEEP $TDM
 $PY scripts/speed_check.py
 $PY scripts/tdm_phase_check.py
+$PY scripts/receiver_phase_check.py
 
 echo "== simulation"
 $PY scripts/sim_checks.py --settings final

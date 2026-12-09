@@ -101,10 +101,10 @@ All choices were made on the two tuning days (every third frame of 12 recordings
 </p>
 <p align="center"><em>Over a sweep of the false-alarm setting, OS-CFAR finds more for the same number of stray points.</em></p>
 
-**The two-transmitter correction.** TX2 fires 60 us after TX1, so in theory a moving object's TX2 echo carries an extra phase, and the textbook TDM-MIMO correction removes it. On these recordings the correction makes angles worse: measured against the labels, the angle error without it does not depend on speed (+0.09° per m/s), and with it the error changes by -0.50° per m/s. A direct look at the phase between the two transmitter halves is less clear, so I leave the correction off and the cause open ([docs/DECISIONS.md](docs/DECISIONS.md) D12).
+**The two-transmitter correction.** TX2 fires 60 us after TX1, so in theory a moving object's TX2 echo carries an extra phase, and the textbook TDM-MIMO correction removes it. On these recordings the correction makes angles worse: measured against the labels, the angle error without it does not depend on speed (+0.09° per m/s), and with it the error changes by -0.50° per m/s. A direct look at the phase between the two transmitter halves is less clear. It shows a fixed step, which comes mostly from a phase mismatch between receivers RX1 and RX4 rather than from the second transmitter (`reports/checks/receiver_phase.csv`). So I leave the correction off and the cause open ([docs/DECISIONS.md](docs/DECISIONS.md) D12).
 
 <p align="center">
-  <img src="reports/figures/tdm_real.png" alt="Median angle error against labelled radial speed on the tuning days for four variants: no correction is flat, the TDM correction slopes downward, the phase calibration shifts all angles by about 2 degrees" width="560">
+  <img src="reports/figures/tdm_real.png" alt="Median angle error against labelled radial speed on the tuning days for four variants: no correction is flat, the TDM correction slopes downward, removing the phase step between the halves shifts all angles by about 2 degrees" width="560">
 </p>
 <p align="center"><em>Angle error against speed for four ways of treating the second transmitter.</em></p>
 
@@ -183,6 +183,7 @@ PY="uv run python" bash scripts/reproduce_reports.sh   # on Windows, run it in G
 | Found rates, chance level, intervals | `found_controls.py` | `reports/real/*/found_controls.csv` |
 | Speed agreement with labels | `speed_check.py` | `reports/real/tuning/speed_agreement.csv` |
 | Phase between transmitters | `tdm_phase_check.py` | `reports/checks/tdm_phase.csv` |
+| Receiver phases against a TX2 offset | `receiver_phase_check.py` | `reports/checks/receiver_phase.csv` |
 | Processing time | `time_pipeline.py` | `reports/runtime/runtime.csv` |
 | Figures, demo, report | `make_figures.py`, `make_demo.py`, `make_report.py` | `reports/figures/`, `assets/`, `docs/report.pdf` |
 
@@ -198,7 +199,7 @@ PY="uv run python" bash scripts/reproduce_reports.sh   # on Windows, run it in G
 - **"Found" is a distance test.** A point near a labelled object may come from something next to it; the chance level and the stray-point count show how much that matters. Some road users are unlabelled, so the stray-point count is an upper bound on false points.
 - **Speed wraps around above ±8.08 m/s**, which some cars exceed.
 - **No height and coarse angle.** One horizontal row of virtual antennas measures azimuth only, at 14.3° resolution; side-by-side objects at the same range and speed merge.
-- **No antenna calibration.** Channel gain and phase mismatches are not corrected, and the cause of the two-transmitter phase behaviour is open.
+- **No antenna calibration.** Channel gain and phase mismatches are not corrected: the phase step between the two transmitter halves comes mostly from receivers RX1 and RX4 being out of phase, and why the TDM correction hurts on these recordings is open.
 - **Not real time in Python.** 37.2 ms per frame on one thread against a 33.3 ms frame period; the FFTs take most of it.
 - **Recorded data only.** Daytime, one campus, a parked radar, 2019; no hardware of my own. Research and education use.
 

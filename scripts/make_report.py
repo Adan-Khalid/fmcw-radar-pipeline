@@ -396,9 +396,12 @@ object), the correction makes things worse:</p>
 same sign as in simulation when the correction is applied to data without the motion
 phase (there about -0.7° per m/s; against noisy labelled speeds the slope comes out smaller).
 A direct
-check of the phase between the two transmitter halves is less clean (a fixed offset of about
-{N["tdm_phase_offset"]} rad and a large spread), and removing that offset shifts all angles by
-about 2°. The chain therefore uses neither; the cause is not settled.</p>
+check of the phase between the two transmitter halves is less clean (a fixed step of about
+{N["tdm_phase_offset"]} rad and a large spread). Measured against the labelled angles, that step
+comes mostly from a phase mismatch between receivers RX1 and RX4, which meet at the junction of
+the two halves, not from the second transmitter (reports/checks/receiver_phase.csv). Removing the
+whole step from the TX2 half shifts all angles by about 2°. The chain therefore uses neither; why
+the TDM correction hurts is not settled.</p>
 {
         fig(
             REPORTS / "figures" / "tdm_real.png",

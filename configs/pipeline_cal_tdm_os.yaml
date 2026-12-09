@@ -1,4 +1,6 @@
-# Final settings plus the TX2 channel phase calibration and the TDM motion correction.
+# Final settings with the phase step between the two transmitter halves removed from the TX2 half,
+# and the TDM motion correction. The step is mostly receiver phase mismatch (RX1 against RX4,
+# reports/checks/receiver_phase.csv), not a TX2 offset; the key keeps its name tx2_phase_offset_rad.
 name: cal_tdm_os
 range_window: hann
 doppler_window: hann
