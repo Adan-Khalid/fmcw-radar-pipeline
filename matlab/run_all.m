@@ -1,15 +1,17 @@
 function run_all()
 %RUN_ALL Run the MATLAB tests, then every study, one after another.
 %   How to run it in MATLAB Online:
-%   1. On your computer, run "uv run python scripts/export_for_matlab.py". It writes the folder
-%      data/export/ with matlab_crosscheck.mat and one recorded frame plus its label file.
+%   1. On your computer, run "uv run python scripts/export_for_matlab.py" and
+%      "uv run python scripts/export_interference_for_matlab.py". They write the folder
+%      data/export/ with matlab_crosscheck.mat, interference_crosscheck.mat and one
+%      recorded frame plus its label file.
 %   2. In MATLAB Drive, make a folder (for example fmcw-radar-pipeline) and upload into it,
 %      keeping the folder names: matlab/, configs/, data/export/ and reports/limits/.
 %   3. In MATLAB Online, open fmcw-radar-pipeline/matlab and type:  run_all
 %   4. Figures and tables are written to fmcw-radar-pipeline/reports/matlab/. Download
 %      that folder into the repository's reports/matlab/ and keep the printed output.
 %   One study that fails prints its error and the others still run. The whole run
-%   takes well under the 15-minute limit of a MATLAB Online session.
+%   takes well under MATLAB Online's 15-minute limit.
 
 here = fileparts(mfilename('fullpath'));
 addpath(here);   % makes the +fmcw package visible
@@ -25,7 +27,7 @@ catch err
 end
 
 studies = {'study_requirements', 'study_simulated_frame', 'study_real_frame', ...
-    'study_crosscheck_python', 'study_toolbox_crosscheck'};
+    'study_crosscheck_python', 'study_toolbox_crosscheck', 'study_interference'};
 for i = 1:numel(studies)
     fprintf('\n=== %s ===\n', studies{i});
     try

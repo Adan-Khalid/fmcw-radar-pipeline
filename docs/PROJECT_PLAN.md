@@ -38,6 +38,30 @@ The MATLAB functions in `matlab/+fmcw` use the same names in camelCase (`fmcw.ra
 - Units: SI inside the code (m, s, Hz, m/s, radians); degrees only in outputs and plots.
 - Coordinates: radar at the origin, y forward along boresight, x lateral, matching the labels (px lateral, py forward). Positive azimuth is towards +x and positive speed is moving away; both were checked on the recordings (`reports/checks/conventions.csv`).
 
+## Interference from other radars
+
+The recordings contain no interference from other radars, so it is added to the real frames from a physical model, and the same frame without it is the truth for every measure. Detection and repair run on the raw samples before the range window; the chain after that is unchanged (final settings). Design choices: `docs/DECISIONS.md` D13 to D19.
+
+| Step | Module and main functions | Input to output |
+| --- | --- | --- |
+| Noise level | `fmcwpipe.interference.noise_power` | frames of one recording to noise power per sample (D15) |
+| Interferers | `fmcwpipe.interference.draw_interferers` | seed, recording and frame to interferer slopes, timings, start frequencies and directions (D16) |
+| Bursts | `fmcwpipe.interference.crossings`, `burst` | interferers to crossing times per chirp, then each burst made at 128 MHz through the receive filter and decimated (D13, D14) |
+| Injection | `fmcwpipe.interference.inject` | clean frame, bursts and INR to interfered frame, true mask and share of hit chirps |
+| Detection | `fmcwpipe.mitigation.detect_chip`, `detect_residual` (statistics: `chip_statistics`, `residual_statistic`) | frame to mask of flagged samples, the same on all receivers (D17) |
+| Repair | `fmcwpipe.mitigation.repair_zero`, `repair_taper`, `repair_linear`, `repair_ar` (helpers: `gaps` lists every flagged run with its good neighbours, `burg` fits AR models to many contexts at once) | frame and mask to repaired frame (D18) |
+| Scoring | `scripts/run_interference.py` | tuning or test days to `reports/interference/<split>/` (D19) |
+| Results figure | `scripts/interference_results_figure.py` | test-day summary to `reports/figures/interference_results.png` |
+
+Conventions:
+
+- A mask is a boolean array with the frame's shape (128, 255, 4, 2); a burst hits the 4 receivers of a chirp at the same samples, so detector masks are the same on all four.
+- Bursts are made once per frame at unit strength and scaled by the square root of INR x sigma² for each level, so every detector and repair at every INR sees the same crossings.
+- Settings (filter, interferer ranges, INR grid, detector and repair settings, seeds) live in `configs/interference.yaml`; every output CSV records the frames, the seed and the settings it used.
+- `scripts/interference_model_check.py` compares the burst models (D13); `scripts/chirp_start_check.py` measures the transient at the start of each chirp (D17); `scripts/interference_figures.py` draws one tuning-day frame (bursts, masks, repairs, range-Doppler maps); `scripts/export_interference_for_matlab.py` writes the frame the MATLAB study checks.
+- The headline setting is also run on the test days with a gentler receive filter (`receiver.gentle_filter_taps`, D13); its rows carry `filter = gentle` in the summaries.
+- MATLAB counterparts (`fmcw.injectInterference`, `fmcw.detectBursts`, the four repairs and `studies/study_interference.m`) mirror the Python functions and are checked against a Python export of one frame.
+
 ## Tools
 
 Python with NumPy and SciPy, pytest, ruff, GitHub Actions, Matplotlib and FFmpeg for figures; MATLAB (base, Signal Processing and Statistics toolboxes) for the second implementation.

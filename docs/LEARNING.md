@@ -227,3 +227,114 @@ The MATLAB functions follow the Python ones step by step: same window definition
 1. *How do you show two implementations of the same algorithm agree?* Same input, same settings, compare intermediate outputs (power map) and final outputs (points) with stated tolerances; test edge handling and index conventions explicitly.
 2. *What differs between MATLAB and NumPy that can break such a comparison?* 1-based indexing, column-major storage (affects reshape order, here it gives the right virtual-antenna order for free), `fftshift` on odd lengths, rounding of halves, and single versus double precision.
 3. *Why not use `phased.CFARDetector2D` directly?* To know and test the threshold maths; the toolbox version is used as a cross-check (`study_toolbox_crosscheck.m`) when a licence is available.
+
+---
+
+## 10. Interference from other radars
+
+**Code:** `interference.py` (making the bursts), `mitigation.py` (detectors and repairs), `scripts/run_interference.py` (the study), `scripts/interference_model_check.py` and `scripts/chirp_start_check.py` (checks); MATLAB `interferenceReceiver.m` to `mitigateAR.m`; tests in `tests/test_interference.py`, `tests/test_mitigation.py` and `matlab/tests/TestInterference.m`. Reasons for each choice: `docs/DECISIONS.md` D13 to D19.
+
+The recordings were made with no other radar nearby. On a busy road, other cars' radars share the 77 GHz band. When another radar's chirp sweeps past ours with a different slope, our mixer outputs the difference of the two: a tone whose frequency sweeps fast. The receiver passes only beat frequencies inside its band (0.175 to 3.6 MHz), so the samples see a short burst while that sweep crosses the band. A burst is a short chirp, so after the range FFT it spreads over every range bin, the noise floor rises and weak objects sink below the CFAR threshold. The study adds such bursts to the real recordings, where the clean frame is the truth, finds them, repairs the samples and measures what the point cloud loses.
+
+### 10.1 Making the bursts
+
+**The maths.** Take frequencies relative to our start frequency and u as the time since our ramp started. Our chirp is f(u) = S u; the other radar's is f_i(u) = Δf_0 + S_i (u − τ), with τ the time its ramp started and Δf_0 its start frequency relative to ours. The mixer output has the difference frequency
+
+f_b(u) = (S − S_i)(u − u_x),  with u_x = (Δf_0 − S_i τ) / (S − S_i) the moment the two chirps cross,
+
+and phase φ_0 + π (S − S_i)(u − u_x)², with φ_0 random because the two radars' oscillators are unrelated. |f_b| needs T_b = (f_hi − f_lo) / |S − S_i| to cross the band, so the burst carries about A² T_b f_s of energy in the samples (TI application note SWRA725). At a slope difference of 4 MHz/us that is 0.86 us, 3.4 samples; at 32 MHz/us it is under half a sample (`reports/interference/model_check.csv`).
+
+A sweep that crosses the band between two sample instants would leave no trace if the beat were simply sampled at 4 MHz. A real receiver filters before it samples, so the burst is made at 128 MHz (32 times the sample rate), passed through a band-pass filter for 0.175 to 3.6 MHz (positive frequencies only, since the chip keeps one side of the complex band), and every 32nd sample kept. This reaches 0.976 of the expected energy at every slope difference from 0.25 to 64 MHz/us; the 2.4 % shortfall is the filter's edges. The beat is made only in a short window around each crossing (the filter is 12 us long), once per frame at unit strength, then scaled for each interference level. Each receiver sees the burst with the phase step of a plane wave from the other radar's direction, exp(j 2π d r sin θ) with d = 0.5 wavelengths, the same steering as a target's echo.
+
+**Design choice and alternatives.** Bursts are added to measured frames, so the clutter, the objects and the labels are real and only the interference is modelled. Rejected: sampling the beat at 4 MHz and scaling each sample by the filter gain at that instant's frequency (at 32 MHz/us it misses 53 % of the bursts outright, and at 64 MHz/us some bursts get 4.7 times the expected energy, D13), simulating whole scenes (no real clutter or labels), and a measured interference dataset (the one found has no clean frames or labels, `docs/RESEARCH_LOG.md`). The chip's filter shape is not published, so the headline setting is also run with a filter half as long (gentler edges).
+
+**Questions and short answers**
+
+1. *Why does a crossing make a burst rather than a ghost target?* With different slopes the beat frequency sweeps, so it spends only T_b inside the band and its energy spreads over all range bins. With equal slopes the beat would be a steady tone, which looks like a target: a different problem, excluded here by keeping slopes at least 1 MHz/us apart.
+2. *Why make the burst at 128 MHz instead of 4 MHz?* At 4 MHz a sweep that crosses the band in less than a sample can fall between sample instants and vanish, or land on one sample with too much energy. Filtering at a high rate and then keeping every 32nd sample, as the receiver does, spreads each burst over the filter's response and keeps its energy right.
+3. *How do you check an interference simulator?* Against a closed form: the energy reaching the samples must equal A² (f_hi − f_lo) / |ΔS| × f_s (minus the filter edges) for every slope difference and every crossing time; plus tests for where the burst sits, the plane-wave phase across receivers, and the crossing list against a brute-force search.
+
+### 10.2 Interference strength and the noise estimate
+
+**The maths.** ADC counts are not in watts, so the strength is set against each recording's own noise: INR = A² / σ², with A the burst amplitude in the band and σ² the noise power per complex sample. For white noise of power σ², a cell of the unwindowed range-Doppler FFT has |X|² exponentially distributed with mean N_s N_loops σ². The median of an exponential is its mean times ln 2, so σ² = median |X|² / (N_s N_loops ln 2), with the median over all 8 channels, the in-band range bins and 10 frames per recording. A sample is hit (the true mask) when the injected power in it, averaged over the receivers, exceeds σ².
+
+**Design choice and alternatives.** The median ignores the few cells that hold objects and clutter; a mean would be pulled up by them. Rejected: one fixed level in ADC counts (recordings differ in noise level) and the noise left after removing targets with one of the detectors (it would tie the scale to a method being compared).
+
+**Questions and short answers**
+
+1. *Why divide by ln 2?* The median of an exponential distribution is ln 2 ≈ 0.69 times its mean; the median is used because the few cells holding objects barely move it.
+2. *Why define the true mask on the average over receivers?* A burst reaches all four receivers at the same moment with the same strength (only the phase differs), and the detectors and repairs act on whole chirps across receivers, so the mask must be the same on every receiver.
+3. *What does 20 dB INR mean in the samples?* While in the band, the burst's amplitude is 10 times the noise standard deviation; its filter tails stay above the noise for a few samples on each side, which is why the true mask is wider than the visible peak.
+
+### 10.3 Finding the bursts
+
+**The maths.** Both detectors work per chirp on the sum over the four receivers.
+
+- Chip-style (TI, SWRA725): a(n) = Σ_r |x_r(n)| and d(n) = Σ_r |x_r(n) − x_r(n − 1)|, each divided by its mean over the chirp's samples; a sample is flagged when either exceeds k. The first difference reacts to the burst's fast oscillation more than to strong low-frequency echoes.
+- Residual: range FFT of each chirp; a range bin whose median power over the frame's chirps is above 4 times the median over bins holds an object or clutter (these stay put for a frame, a burst does not) and is set to zero; inverse FFT; r(n, l) = Σ_r |residual|. A sample is flagged when r(n, l) exceeds k times the median of r over the frame's chirps at the same sample position n.
+- Flagged runs are widened by w samples on each side. k and w are chosen on the tuning days, separately for each repair.
+
+The recordings start every chirp with a settling transient: the first four samples sit at 3.3, 2.8, 2.4 and 2.1 times the typical level (`reports/interference/chirp_start.csv`). A reference taken over the chirp's own samples flags it as interference: at k = 2 the chip-style detector flags 2.2 % of the samples of clean frames, and the residual statistic with a per-chirp median 3.5 %. The transient is the same in every chirp, so a reference per sample position over the frame's chirps absorbs it: 0.03 % of clean samples flagged at k = 2.
+
+**Design choice and alternatives.** The chip-style detector is kept as TI describes it, since it is what a radar chip runs, and it is the baseline. The residual detector removes the objects first, so strong echoes do not hide bursts, and uses a per-position reference so the transient is not flagged. Its weak point: an interferer whose chirp period nearly equals ours hits the same position in most chirps, and the per-position median would then treat the burst as normal. Rejected: CFAR along the samples of each chirp (128 samples leave little room for training cells around bursts of up to a few tens of samples), and neural detectors (training data and compute, D18).
+
+**Questions and short answers**
+
+1. *Why sum over receivers before thresholding?* A burst reaches all receivers at once with the same strength while noise is independent per receiver, so the sum lifts the burst above the noise; one mask per chirp also keeps the receivers consistent for angle estimation.
+2. *Why remove range bins that are strong in most chirps?* Objects and clutter sit in the same range bin for a whole frame (they move little in 31 ms of chirps), while a burst hits only some chirps; zeroing those bins leaves mostly noise and bursts.
+3. *What can make a detector flag samples in a frame with no interference?* Anything a per-chirp threshold sees as unusual: here a settling transient at the start of every chirp, elsewhere a strong close echo or ADC clipping. A reference across chirps at the same sample position separates what repeats from what does not.
+
+### 10.4 Repairing the samples: zeroing, smooth-window blanking, linear
+
+**The maths.** Each repair takes a chirp's 128 samples and the mask and returns 128 samples; the chain then runs unchanged.
+
+- Zeroing: x(n) = 0 on flagged samples.
+- Smooth-window blanking: zeroing, and a sample d samples from the nearest flagged one (1 ≤ d ≤ L) is scaled by 0.5 − 0.5 cos(π d / (L + 1)), a raised-cosine ramp into the gap.
+- Linear: a flagged run between good samples x(a) and x(b) becomes x(a) + (x(b) − x(a))(n − a)/(b − a), a straight line in the complex plane; at a chirp edge the nearest good sample is held.
+
+Why zeroing hurts: a gap multiplies the chirp by a window with a notch, which convolves every object's range peak with the notch's spectrum and raises range sidelobes. The gaps also differ from chirp to chirp, so even a static object's peak is modulated along the chirps and its energy leaks into other Doppler bins: strong static clutter then produces stray "moving" points. Neemat, Krasnov and Yarovoy (2019) describe the same two effects.
+
+**Design choice and alternatives.** These are the three repairs a radar chip offers (TI). Blanking with a ramp softens the notch's edges at the cost of more lost samples; linear interpolation fills the gap with something close to the signal when the gap is short compared with the beat period.
+
+**Questions and short answers**
+
+1. *Why does zeroing a few samples create stray moving points?* Because the gaps differ from chirp to chirp, the static clutter's samples are multiplied by a pattern that changes along slow time; that modulation spreads the clutter's energy across Doppler bins, and the CFAR picks some of it up as moving.
+2. *When is linear interpolation good and when is it bad?* Good when the gap is short compared with the period of the strongest beat tones (the signal is nearly straight across it); bad for long gaps or high beat frequencies, where a straight line is far from a tone.
+3. *Why repair before the range window rather than after the range FFT?* The burst is short in time and spread in range, so it is easiest to find and cut in the samples; after the FFT it covers every range bin.
+
+### 10.5 Repairing with AR prediction (Burg)
+
+**The maths.** The beat signal of a few objects is a sum of tones, and a tone e^{jωn} satisfies x(n) = e^{jω} x(n − 1): it is an autoregressive (AR) process of order 1 with its pole on the unit circle. K tones need order K; noise needs a little more. An AR model of order p predicts x̂(n) = −Σ_{i=1..p} a_i x(n − i).
+
+Burg's method fits the a_i one order at a time from forward errors f_m(n) and backward errors b_m(n), both starting as the data. At order m it picks the reflection coefficient that minimises the sum of both error powers:
+
+k_m = −2 Σ_n f_{m−1}(n) b*_{m−1}(n − 1) / Σ_n (|f_{m−1}(n)|² + |b_{m−1}(n − 1)|²),
+
+then updates a_m = [a_{m−1}, 0] + k_m conj(reverse([a_{m−1}, 0])), f_m(n) = f_{m−1}(n) + k_m b_{m−1}(n − 1) and b_m(n) = b_{m−1}(n − 1) + k*_m f_{m−1}(n). By the Cauchy-Schwarz inequality |k_m| ≤ 1, so the predictor is stable and does not blow up across a gap.
+
+For each gap, up to M good samples on the left predict forward into it, and up to M on the right, time-reversed, predict backward. The two are blended with a linear cross-fade (weight i / (g + 1) on the backward prediction at the i-th of g gap samples), so each side is trusted most near its own edge (Neemat, Krasnov and Yarovoy 2019). A side with fewer than 2p good samples is not used; with neither side usable, the gap is filled linearly. The order p and context M are chosen on the tuning days with the true mask.
+
+**Design choice and alternatives.** Burg rather than least squares, because Burg's model is always stable and works on short records (here as few as 2p samples). The Python version handles every gap of a frame at once (contexts aligned to the gap, with a first valid sample per row); the MATLAB version loops over gaps, and `study_interference.m` compares it with the Signal Processing Toolbox's `arburg` and `fillgaps`. Rejected: sparse reconstruction (IMAT) and STFT-domain interpolation (more computation per chirp, and the comparison here is between repairs a chip can run), and neural networks (D18).
+
+**Questions and short answers**
+
+1. *Why does an AR model suit FMCW beat signals?* Each object gives a tone, and a sum of K tones is exactly predictable by a linear recursion of order K; the AR model learns those tones from the good samples and continues them across the gap.
+2. *Why Burg instead of the Yule-Walker or least-squares methods?* Yule-Walker on short records biases the poles towards the centre (it treats the data as zero outside the record); least squares can put poles outside the unit circle, so the prediction grows across a gap. Burg minimises forward and backward errors together and keeps |k| ≤ 1.
+3. *Why predict from both sides and cross-fade?* The prediction error grows with distance from the known samples; the forward prediction is best near the gap's start and the backward one near its end, so blending them keeps the error small across the whole gap and the filled samples continuous at both edges.
+
+### 10.6 How the study is scored
+
+Each frame is scored against the same frame without interference: the share of moving labelled road users with a point within 0.5 m (with the chance level and intervals from resampling whole recordings), stray moving points, agreement with the clean frame's points (F1 of points matched within 0.5 m), the noise floor rise (median in-band range-Doppler power, in dB above the clean frame), and each detector's precision and recall against the true mask. The same repair with the true mask separates the loss caused by the detector from the loss caused by the repair, with one catch: the true mask is not a best case. It includes samples hit only just above the noise, and replacing such a sample (with zero, a line or a prediction) costs more than the weak interference in it. So each repair is also run with a second reference, the strong mask (only the samples hit at least 10 dB above the noise), which shows how much a detector that flags only strong hits could gain.
+
+What the tuning days showed (`docs/EXPERIMENTS.md` I4): the strong mask did at least as well as the true mask with every repair, at 20 and 40 dB. The tuned detectors flag far fewer samples than are hit, and zeroing, blanking and linear interpolation did best when they touched only the strongest bursts; the residual detector's thresholds for blanking and linear interpolation flag almost nothing at 20 dB. With a detector, AR prediction gained the most over no repair at both levels.
+
+What the test days showed (`docs/EXPERIMENTS.md` I5, settings unchanged): the same picture. AR is the best repair for every mask from 20 dB up; with the chip-style detector it lifts the F1 from 0.849 to 0.890 at 20 dB and from 0.313 to 0.628 at 40 dB, and the gain over no repair stays above zero in every resample of the recordings. The strong mask with AR is best of all (0.927 and 0.686), which leaves room for a detector that finds strong bursts more completely. Below 20 dB the detectors flag almost nothing, which is right: every repair with the true mask, AR included, does worse than no repair at 10 dB. Blanking with the true mask makes the chain find about four and a half times as many points as on the clean frame, which is why found-within-0.5 m would mislead here and F1 does not.
+
+Settings are chosen by mean F1 against the clean frame's points, not by road users found. A repair that leaves many stray points can still "find" more road users by chance, because some stray points land near them; F1 counts both the points lost and the points added.
+
+**Questions and short answers**
+
+1. *Why compare with the clean frame and not only with the labels?* The labels cover a few road users per frame; the clean frame's points cover everything the chain saw, so agreement with them measures damage to the whole point cloud, including what is not labelled.
+2. *What does the true-mask run tell you?* Less than it seems. It replaces weakly hit samples that were better left alone, so it is not a best case: on the tuning days a mask of only the strongly hit samples did at least as well with every repair, and stricter detectors beat it with zeroing. The gap between a detector and the strong mask is what better detection could still win; the gap between the strong mask and the clean frame is the repair's own cost.
+3. *Why tune on some days and test on others?* Thresholds and repair settings are chosen to suit the data they are tuned on; scoring them on days never used for tuning shows how they do on new scenes, without that optimism.
+4. *Why does blanking add false moving points even when the bursts are weak?* Blanking removes a stretch of samples from the chirps that were hit and leaves the others whole, so a strong static echo has a different amplitude in different chirps. Across chirps that is an amplitude modulation, and the Doppler FFT turns it into energy at other speeds, which CFAR then reports as moving points. On the test days, blanking with the true mask gave 27.8 stray moving points per frame at 0 dB, against 9.3 with no repair.
