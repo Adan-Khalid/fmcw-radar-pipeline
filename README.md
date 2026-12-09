@@ -27,6 +27,16 @@ Scored on the recordings of two days that played no part in choosing any setting
 
 "By chance" moves every labelled object to a random angle at its own range and asks the same question of this pipeline's points (the other chains' chance levels are similar, 12 to 13 % and 27 to 30 %): static points (walls, poles, parked cars) are everywhere, so a loose gate is easy to meet. The 95 % interval of this pipeline's 0.5 m figure, from resampling whole recordings, is 68.9 to 89.4 %. Source: `reports/real/test/found_controls.csv`, `comparison.csv`, `reports/runtime/runtime.csv`.
 
+**With interference from other radars.** I added simulated bursts from one to three other radars to 1,000 test-day frames, then found and repaired the hit samples before running the same chain. The score is how well the result matches the points the chain gives on the same frame without interference (F1, where 1 means the same points).
+
+| Interference-to-noise ratio (INR) | No repair | Chip-style detector + AR repair | Residual detector + AR repair |
+| --- | --- | --- | --- |
+| 20 dB: agreement with the clean frame (F1) | 0.849 | **0.890** | 0.868 |
+| 40 dB: agreement with the clean frame (F1) | 0.313 | 0.628 | **0.637** |
+| 40 dB: stray moving points per frame (clean frame: 9.3) | 104.3 | 34.4 | **31.3** |
+
+Details and intervals: [Interference from other radars](#interference-from-other-radars).
+
 <details>
 <summary>Terms used above</summary>
 
@@ -43,7 +53,7 @@ Scored on the recordings of two days that played no part in choosing any setting
 
 ## Why this project
 
-Radar chips such as the AWR1843 come with demo software that prints a point cloud, and public toolkits provide the processing blocks. I wanted to see how well each step works on real recordings, so I built the chain from the equations, worked out what this chirp can and cannot measure, and scored each design choice against simulated targets with known positions and against labelled road users, keeping two recording days aside for the final score.
+Radar chips such as the AWR1843 come with demo software that prints a point cloud, and public toolkits provide the processing blocks. I wanted to see how well each step works on real recordings, so I built the chain from the equations, worked out what this chirp can and cannot measure, and scored each design choice against simulated targets with known positions and against labelled road users, keeping two recording days aside for the final score. Radars on the road also disturb each other, so I then studied how bursts from other radars can be found in the raw samples and repaired before the chain runs.
 
 ## How it works
 
@@ -133,6 +143,61 @@ Per recording, this pipeline's 1 m figure ranges from 86.5 % to 100.0 % (minimal
 </p>
 <p align="center"><em>Car range errors lean negative because the radar sees the near side of a car, not the centre of its label box.</em></p>
 
+### Interference from other radars
+
+When another radar's chirp sweeps through this radar's band, its tone passes the receive filter for a moment and leaves a burst a few samples long in the raw data. The FFTs spread that burst over the whole range-Doppler map, so the noise floor rises and weak road users disappear under it. The recordings have no other radars in them, so I add simulated bursts to the real frames. Each frame gets one to three other radars with chirp settings drawn at random (seeded per frame), passed through a model of the chip's receive filter ([docs/DECISIONS.md](docs/DECISIONS.md) D13 to D16). The interference-to-noise ratio (INR) sets how strong the bursts are against the receiver noise; at 20 dB about 31 % of the chirps carry a burst.
+
+```mermaid
+flowchart LR
+    A["Recorded frame"] --> B["Add simulated bursts<br/>1 to 3 other radars<br/>INR 0 to 40 dB"]
+    B --> C["Find hit samples<br/>chip-style or residual"]
+    C --> D["Repair them<br/>zero, blank, line or AR"]
+    D --> E["Same chain"]
+    A --> F["Same chain"]
+    E --> G["Compare the points"]
+    F --> G
+```
+
+- The chip-style detector flags a sample when its magnitude, or its jump from the previous sample, is many times the chirp's mean. TI describes this check for the hardware accelerator in its radar chips (SWRA725).
+- The residual detector removes the range bins that hold targets, then compares each remaining sample with the median of the frame's chirps at the same position. A burst hits only some chirps, so it stands out.
+- The repairs set the flagged samples to zero, blank them with a smooth window (32 samples of taper on each side), draw a straight line across the gap, or predict the gap from the samples around it with an autoregressive (AR) model (Burg method, order 16, 64 samples of context).
+
+Every threshold and setting was chosen on the tuning days and left unchanged for the test days. The test days use every ninth frame (1,000 frames from 10 recordings, 138 runs of the chain per frame). The score is the F1 of the points against the clean frame's points (a point counts as kept if one lies within 0.5 m), plus stray moving points. Two masks use the known interference and are there as references, not as detectors: the *true mask* marks every sample the interference lifts above the noise, the *strong-hit mask* only those it lifts at least 10 dB above. Brackets: 95 % intervals from resampling whole recordings.
+
+<p align="center">
+  <img src="reports/figures/interference_results.png" alt="Three panels for the test days. Left: agreement with the clean frame's points against INR from 0 to 40 dB; with no repair it falls from 0.99 to 0.31, with either detector and AR repair it stays above 0.6. Middle: stray moving points per frame against INR; with no repair they rise from 9 to over 100, with AR repair to about 30. Right: at 30 dB, F1 for every mask and repair; AR is highest for every mask" width="900">
+</p>
+<p align="center"><em>Test days: AR repair keeps most of the point cloud up to 40 dB; with the other repairs the gain is smaller.</em></p>
+
+| Agreement with the clean frame (F1) | INR 20 dB | INR 30 dB | INR 40 dB |
+| --- | --- | --- | --- |
+| No repair | 0.849 (0.832 to 0.865) | 0.509 (0.479 to 0.542) | 0.313 (0.287 to 0.341) |
+| Chip-style detector + AR | 0.890 (0.874 to 0.904) | 0.809 (0.771 to 0.849) | 0.628 (0.577 to 0.678) |
+| Residual detector + AR | 0.868 (0.854 to 0.880) | 0.828 (0.793 to 0.860) | 0.637 (0.578 to 0.693) |
+| Strong-hit mask + AR (reference) | 0.927 (0.918 to 0.936) | 0.856 (0.836 to 0.873) | 0.686 (0.634 to 0.742) |
+| True mask + AR (reference) | 0.906 (0.892 to 0.918) | 0.728 (0.660 to 0.806) | 0.516 (0.451 to 0.614) |
+| Stray moving points per frame: no repair, chip-style + AR, residual + AR | 13.2, 10.8, 11.8 | 59.2, 16.3, 14.4 | 104.3, 34.4, 31.3 |
+| Rise of the noise floor with no repair | 1.0 dB | 4.9 dB | 12.5 dB |
+
+AR repair gives the largest gain at every level from 20 dB up. Against no repair, on the same resampled recordings, the chip-style detector with AR adds +0.041 to the F1 at 20 dB (+0.022 to +0.062) and +0.317 at 40 dB (+0.257 to +0.375); with the residual detector the gains are +0.019 (+0.010 to +0.030) and +0.325 (+0.258 to +0.393). Zeroing and the straight line also help at 30 and 40 dB, but less: with the residual detector at 30 dB the F1 is 0.717 with zeroing, 0.606 with the line and 0.828 with AR.
+
+I had planned the true mask as the best case a detector could reach. It is not. Zeroing every sample of the true mask at 20 dB gives 0.494, well below no repair, and even with AR the true mask loses to the strong-hit mask at 30 dB (0.728 against 0.856). Weak interference left in the samples raises the floor only a little; cutting out many samples distorts strong echoes from chirp to chirp, and that costs more.
+
+Blanking shows this most clearly. Cutting a stretch of samples from some chirps and not others makes a strong echo's amplitude change from chirp to chirp, and the Doppler FFT turns that into points at other speeds. With the true mask and blanking, the chain finds 226 points per frame at 20 dB, against 50.4 on the clean frame. Even at 0 dB, where the bursts barely reach the noise, it reports 27.8 stray moving points per frame against 9.3. The extra points also land near labelled objects by chance more often (30.3 % against 14.7 %), so a "found within 0.5 m" score would reward blanking (89.9 % against 80.5 %). That is why the main score here is the F1 against the clean frame.
+
+At 10 dB both detectors flag almost nothing, and the F1 stays within 0.002 of no repair (0.958). That is what they should do: repairing the true mask at this level costs a lot (zeroing gives 0.693).
+
+The result does not hinge on the setup I picked. With exactly one, two or three other radars at 20 dB, the chip-style detector with AR gives 0.923, 0.885 and 0.863, against 0.894, 0.844 and 0.815 with no repair. With a receive filter half as long, so with gentler edges, it gives 0.894 against 0.853. The tuning days gave much the same numbers: no repair scored 0.834 at 20 dB and 0.292 at 40 dB there, against 0.849 and 0.313 here.
+
+The price is time. In Python on one thread, the median AR repair takes 363 ms per frame after the chip-style detector, which flags more samples, and 13 ms after the residual detector; the whole chain takes 89 ms.
+
+<p align="center">
+  <img src="reports/figures/interference_before_after.png" alt="Three range-Doppler maps of one tuning-day frame with its radar points: the clean frame; the same frame with two other radars at INR 40 dB, where the noise floor is raised over the whole map and the moving pedestrian and cyclist near 10 m are mostly lost; and after the residual detector and AR repair, where the floor is back down and they return but columns of false points appear at a few fixed speeds" width="900">
+</p>
+<p align="center"><em>One tuning-day frame at 40 dB. The repair brings back the pedestrian and the cyclist near 10 m, but leaves columns of false points at a few fixed speeds.</em></p>
+
+Sources: `reports/interference/test/summary.csv`, `gain_over_none.csv` and `per_recording.csv`; settings in `configs/interference.yaml`; the choices on the tuning days in `reports/interference/tuning/choices.csv` and [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
+
 ### Checks against simulated truth
 
 <p align="center">
@@ -164,11 +229,13 @@ uv run python scripts/found_controls.py --settings baseline hann_pad64 final
 
 These process and score whichever test-day recordings are present (one to two minutes per recording and setting on a laptop). They overwrite the files in `reports/real/test/` with results for those recordings only; `git checkout -- reports` restores the published ones.
 
-To rebuild every result, download all 22 recordings, run the pipeline for the tuning-day settings and the test days, then the script that writes everything else (about one and a half hours on a laptop):
+To rebuild every result, download all 22 recordings, run the pipeline for the tuning-day settings and the test days, then the interference scoring and the script that writes everything else (the pipeline runs take about one and a half hours on a laptop, the interference scoring about two hours on the tuning days and four to seven on the test days with two processes):
 
 ```bash
 uv run python scripts/run_pipeline.py --split tuning --step 3 --settings baseline win_hann win_blackman win_chebyshev60 hann_pad64 cfar_os static_removed tdm_on tdm_os cal_os cal_tdm_os hann_pad64_pfa1e-02 hann_pad64_pfa1e-03 hann_pad64_pfa1e-05 hann_pad64_pfa1e-06 cfar_os_pfa1e-02 cfar_os_pfa1e-03 cfar_os_pfa1e-05 cfar_os_pfa1e-06
 uv run python scripts/run_pipeline.py --split test --settings baseline hann_pad64 final
+uv run python scripts/run_interference.py --stage tuning --step 54 --workers 2
+uv run python scripts/run_interference.py --stage test --step 9 --workers 2
 PY="uv run python" bash scripts/reproduce_reports.sh   # on Windows, run it in Git Bash
 ```
 
@@ -185,9 +252,12 @@ PY="uv run python" bash scripts/reproduce_reports.sh   # on Windows, run it in G
 | Phase between transmitters | `tdm_phase_check.py` | `reports/checks/tdm_phase.csv` |
 | Receiver phases against a TX2 offset | `receiver_phase_check.py` | `reports/checks/receiver_phase.csv` |
 | Processing time | `time_pipeline.py` | `reports/runtime/runtime.csv` |
+| Interference model checks | `interference_model_check.py`, `chirp_start_check.py` | `reports/interference/model_check.csv`, `chirp_start.csv` |
+| Interference scoring, intervals | `run_interference.py` | `reports/interference/tuning/`, `reports/interference/test/` |
+| Interference figures | `interference_figures.py`, `interference_results_figure.py` | `reports/figures/interference_*.png` |
 | Figures, demo, report | `make_figures.py`, `make_demo.py`, `make_report.py` | `reports/figures/`, `assets/`, `docs/report.pdf` |
 
-**MATLAB.** The same chain is in [matlab/](matlab/) (base MATLAB with the Signal Processing and Statistics toolboxes): functions in `+fmcw`, studies, unit tests and a cross-check against the Python results (`scripts/export_for_matlab.py` writes the frame it uses). It has not been run yet; every number above comes from the Python code. Running it: [matlab/README.md](matlab/README.md).
+**MATLAB.** The same chain is in [matlab/](matlab/) (base MATLAB with the Signal Processing and Statistics toolboxes): functions in `+fmcw`, studies, unit tests and a cross-check against the Python results (`scripts/export_for_matlab.py` writes the frame it uses). The interference model, both detectors and the four repairs are there too, with their own study and cross-check (`scripts/export_interference_for_matlab.py`). It has not been run yet; every number above comes from the Python code. Running it: [matlab/README.md](matlab/README.md).
 
 ## Data
 
@@ -201,9 +271,11 @@ PY="uv run python" bash scripts/reproduce_reports.sh   # on Windows, run it in G
 - **No height and coarse angle.** One horizontal row of virtual antennas measures azimuth only, at 14.3° resolution; side-by-side objects at the same range and speed merge.
 - **No antenna calibration.** Channel gain and phase mismatches are not corrected: the phase step between the two transmitter halves comes mostly from receivers RX1 and RX4 being out of phase, and why the TDM correction hurts on these recordings is open.
 - **Not real time in Python.** 37.2 ms per frame on one thread against a 33.3 ms frame period; the FFTs take most of it.
+- **The interference is simulated.** The bursts come from a model of the chip's receive filter, whose shape TI does not publish, and are added to real frames; no recording with real interfering radars was used. The other radars' chirp settings are drawn from ranges I chose to span settings well on both sides of this radar's, not from a survey of radars on the road.
+- **The interference score is agreement with the clean frame.** It shows how much of the clean result a repair keeps, not whether that result was right; the labels score the clean result. The true and strong-hit masks use the known interference and are references only.
 - **Recorded data only.** Daytime, one campus, a parked radar, 2019; no hardware of my own. Research and education use.
 
-Next steps: resolve speed wrap-around with a second chirp setting, measure and correct the antenna channel phases, and drop the leakage bins near 28 m.
+Next steps: resolve speed wrap-around with a second chirp setting, measure and correct the antenna channel phases, drop the leakage bins near 28 m, and try the interference repairs on recordings with real interfering radars.
 
 ## Tools used
 
@@ -222,6 +294,8 @@ Next steps: resolve speed wrap-around with a second chirp setting, measure and c
 - W. J. Albersheim, "A Closed-Form Approximation to Robertson's Detection Characteristics", Proceedings of the IEEE, 69(7), 1981.
 - D. C. Rife and R. R. Boorstyn, "Single-Tone Parameter Estimation from Discrete-Time Observations", IEEE Transactions on Information Theory, 20(5), 1974.
 - Texas Instruments, AWR1843 data sheet (SWRS222D) and AWR1843BOOST user's guide (SPRUIM4B).
+- Texas Instruments, "Interference Mitigation on the AWR294x Transceiver", application note SWRA725, 2021.
+- S. Neemat, O. Krasnov and A. Yarovoy, "An Interference Mitigation Technique for FMCW Radar Using Beat-Frequencies Interpolation in the STFT Domain", IEEE Transactions on Microwave Theory and Techniques, 67(3), 2019.
 
 ## Citation and licence
 

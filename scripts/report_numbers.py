@@ -120,6 +120,73 @@ def load_numbers() -> dict:
         n[f"tdm_{c}_median"] = f"{_f(tdm[c]['median_abs_azimuth_error_strongest_deg']):.2f}"
     ph = read_csv(REPORTS / "checks" / "tdm_phase.csv")[0]
     n["tdm_phase_offset"] = f"{_f(ph['offset_if_present_rad']):.2f}"
+    n.update(interference_numbers())
+    return n
+
+
+def _run_key(run: str) -> str:
+    return run.replace("+", "_")
+
+
+def interference_numbers() -> dict:
+    """Test-day interference results, keyed itf_<inr>_<run>_<measure> (drawn count,
+    designed filter), itf_n<count>_... (fixed counts) and itf_gentle_... (gentle filter)."""
+    from fmcwpipe.interference import load_interference_config
+
+    icfg = load_interference_config()
+    n = {
+        "itf_cfg_taper": str(icfg["repairs"]["taper"]["length"]),
+        "itf_cfg_ar_order": str(icfg["repairs"]["ar"]["order"]),
+        "itf_cfg_ar_context": str(icfg["repairs"]["ar"]["context"]),
+    }
+    test = REPORTS / "interference" / "test"
+    for r in read_csv(test / "summary.csv"):
+        if r["run"] == "clean":
+            n["itf_frames"] = f"{int(r['frames']):,}"
+            n["itf_recordings"] = r["recordings"]
+            n["itf_clean_stray"] = f"{_f(r['stray_moving_points_per_frame']):.1f}"
+            n["itf_clean_points"] = f"{_f(r['points_per_frame']):.1f}"
+            n["itf_clean_chain_ms"] = f"{_f(r['t_chain_ms_median']):.0f}"
+            continue
+        if r["filter"] == "gentle":
+            pre = "itf_gentle"
+        elif r["count_setting"] == "drawn":
+            pre = f"itf_{_f(r['inr_db']):g}"
+        else:
+            pre = f"itf_n{r['count_setting']}"
+        k = f"{pre}_{_run_key(r['run'])}"
+        n[f"{k}_f1"] = f"{_f(r['clean_point_f1']):.3f}"
+        n[f"{k}_f1_lo"] = f"{_f(r['clean_point_f1_ci_low']):.3f}"
+        n[f"{k}_f1_hi"] = f"{_f(r['clean_point_f1_ci_high']):.3f}"
+        n[f"{k}_stray"] = f"{_f(r['stray_moving_points_per_frame']):.1f}"
+        n[f"{k}_stray_lo"] = f"{_f(r['stray_ci_low']):.1f}"
+        n[f"{k}_stray_hi"] = f"{_f(r['stray_ci_high']):.1f}"
+        n[f"{k}_points"] = f"{_f(r['points_per_frame']):.0f}"
+        n[f"{k}_found"] = pct(r["found_within_0.5_m"])
+        n[f"{k}_chance"] = pct(r["chance_within_0.5_m"])
+        n[f"{k}_rise"] = f"{_f(r['noise_floor_rise_db']):.1f}"
+        n[f"{k}_mask_p"] = f"{_f(r['mask_precision']):.2f}"
+        n[f"{k}_mask_r"] = f"{_f(r['mask_recall']):.2f}"
+        n[f"{k}_t_detect"] = f"{_f(r['t_detect_ms_median']):.0f}"
+        n[f"{k}_t_repair"] = f"{_f(r['t_repair_ms_median']):.0f}"
+        if r["run"] == "none":
+            n[f"{pre}_hit_share"] = pct(r["hit_share"], 0)
+    for r in read_csv(test / "gain_over_none.csv"):
+        if r["filter"] == "gentle":
+            pre = "itf_gentle"
+        elif r["count_setting"] == "drawn":
+            pre = f"itf_{_f(r['inr_db']):g}"
+        else:
+            pre = f"itf_n{r['count_setting']}"
+        k = f"{pre}_{_run_key(r['run'])}"
+        n[f"{k}_gain"] = f"{_f(r['f1_gain_over_none']):+.3f}"
+        n[f"{k}_gain_lo"] = f"{_f(r['f1_gain_ci_low']):+.3f}"
+        n[f"{k}_gain_hi"] = f"{_f(r['f1_gain_ci_high']):+.3f}"
+    tun = REPORTS / "interference" / "tuning" / "summary.csv"
+    for r in read_csv(tun):
+        if r["run"] in ("none", "strong+ar", "chip+ar", "residual+ar") and r["inr_db"]:
+            k = f"itf_tuning_{_f(r['inr_db']):g}_{_run_key(r['run'])}"
+            n.setdefault(f"{k}_f1", f"{_f(r['clean_point_f1']):.3f}")
     return n
 
 

@@ -211,6 +211,28 @@ def build_html() -> str:
         for r in conv
         if r["variant"] in ("as computed", "range flipped", "angle flipped")
     ]
+
+    def itf_cell(inr, run):
+        k = f"itf_{inr}_{run}_f1"
+        return f"{N[k]} ({N[k + '_lo']} to {N[k + '_hi']})"
+
+    itf_rows = [
+        [label] + [itf_cell(inr, run) for inr in (20, 30, 40)]
+        for label, run in (
+            ("No repair", "none"),
+            ("Chip-style detector + AR", "chip_ar"),
+            ("Residual detector + AR", "residual_ar"),
+            ("Strong-hit mask + AR (reference)", "strong_ar"),
+            ("True mask + AR (reference)", "oracle_ar"),
+        )
+    ]
+    itf_rows.append(
+        ["Stray moving points per frame (no repair / chip-style + AR / residual + AR)"]
+        + [
+            " / ".join(N[f"itf_{inr}_{run}_stray"] for run in ("none", "chip_ar", "residual_ar"))
+            for inr in (20, 30, 40)
+        ]
+    )
     rt_rows = [
         [
             chain_name[c],
@@ -265,7 +287,10 @@ with moving road users, the final chain puts a radar point within 0.5 m of
 (standard chain {N["found_hann_pad64_true_all_0.5"]}, minimal chain
 {N["found_baseline_true_all_0.5"]}; chance level {N["found_final_random_all_0.5"]}), with
 {N["final_stray"]} stray moving points per frame against {N["hann_pad64_stray"]} and
-{N["baseline_stray"]}.</div>
+{N["baseline_stray"]}. With simulated bursts from other radars at an interference-to-noise
+ratio of 40 dB, finding the hit samples and filling them by AR prediction raises the agreement
+with the clean frame's points from {N["itf_40_none_f1"]} to {N["itf_40_chip_ar_f1"]}
+(F1, chip-style detector).</div>
 
 <h2>1. Radar and data</h2>
 <p>Data: University of Washington, "Raw ADC Data of 77GHz MMWave radar for Automotive
@@ -448,7 +473,71 @@ milliseconds:</p>
         )
     }
 
-<h2>7. Limitations</h2>
+<h2>7. Interference from other radars</h2>
+<p>When another radar's chirp sweeps through this radar's band, its tone passes the receive
+filter for a moment and leaves a short burst in the samples; the FFTs spread it over the whole
+range-Doppler map and the noise floor rises. The recordings contain no other radars, so bursts
+from one to three simulated radars (chirp settings drawn per frame from a fixed seed, passed
+through a model of the receive filter) are added to the recorded frames at an
+interference-to-noise ratio (INR) of 0 to 40 dB; at 20 dB, {N["itf_20_hit_share"]} of the
+chirps carry a burst. Two detectors find the hit samples: a chip-style one (sample magnitude
+and sample-to-sample jump against the chirp's mean, after TI SWRA725) and a residual one
+(targets' range bins removed, each sample compared with the median over the frame's chirps
+at the same position). Four repairs replace them: zeroing, blanking with a smooth window
+({N["itf_cfg_taper"]} samples of taper), a straight line, and AR prediction (Burg, order
+{N["itf_cfg_ar_order"]}, {N["itf_cfg_ar_context"]} samples of context on each side). Two
+masks built from the known interference serve as references: the true mask (every sample
+lifted above the noise) and the strong-hit mask (lifted at least 10 dB above).</p>
+<p>All thresholds and repair settings were chosen on the tuning days (every 54th frame) and
+left unchanged for the test days, scored on every ninth frame ({N["itf_frames"]} frames,
+{N["itf_recordings"]} recordings). The score is the F1 of the repaired frame's points against
+the clean frame's points (matched within 0.5 m); brackets are 95 % intervals from resampling
+whole recordings.</p>
+{table(["Agreement with the clean frame (F1)", "INR 20 dB", "INR 30 dB", "INR 40 dB"], itf_rows)}
+{
+        fig(
+            REPORTS / "figures" / "interference_results.png",
+            "Test days: F1 and stray moving points against INR, and every mask and repair at "
+            "30 dB.",
+        )
+    }
+<p>AR repair gives the largest gain: against no repair on the same resampled recordings, the
+chip-style detector with AR adds {N["itf_20_chip_ar_gain"]} to the F1 at 20 dB
+({N["itf_20_chip_ar_gain_lo"]} to {N["itf_20_chip_ar_gain_hi"]}) and {N["itf_40_chip_ar_gain"]}
+at 40 dB. Repairing every hit sample is worse than repairing only the strongly hit ones: zeroing
+the true mask at 20 dB gives {N["itf_20_oracle_zero_f1"]}, below no repair
+({N["itf_20_none_f1"]}), and even with AR the true mask trails the strong-hit mask at 30 dB
+({N["itf_30_oracle_ar_f1"]} against {N["itf_30_strong_ar_f1"]}). Cutting samples from some
+chirps and not others modulates strong echoes from chirp to chirp, which the Doppler FFT turns
+into false moving points: blanking with the true mask gives {N["itf_0_oracle_taper_stray"]}
+stray moving points per frame even at 0 dB (no repair: {N["itf_0_none_stray"]}). Blanking also
+inflates a "found within 0.5 m" score simply by making more points
+({N["itf_20_oracle_taper_points"]} points per frame at 20 dB against {N["itf_clean_points"]}),
+which is why the F1 against the clean frame is the main score. Below 20 dB the detectors flag
+almost nothing. The gain holds with exactly one, two or three other radars and with a receive
+filter half as long, and the tuning days gave the same picture (no repair
+{N["itf_tuning_20_none_f1"]} and {N["itf_tuning_40_none_f1"]} at 20 and 40 dB, against
+{N["itf_20_none_f1"]} and {N["itf_40_none_f1"]} here). The AR repair is the slow step in Python:
+a median of {N["itf_20_chip_ar_t_repair"]} ms per frame after the chip-style detector, against
+{N["itf_clean_chain_ms"]} ms for the whole chain.</p>
+{
+        fig(
+            REPORTS / "figures" / "interference_chirp.png",
+            "One tuning-day chirp at 20 dB: the burst, the true and detected masks, and the "
+            "four repairs against the clean samples.",
+            "85%",
+        )
+    }
+{
+        fig(
+            REPORTS / "figures" / "interference_before_after.png",
+            "One tuning-day frame at 40 dB: clean, interfered with no repair, and after the "
+            "residual detector and AR repair, which restores the moving objects near 10 m but "
+            "leaves columns of false points at a few fixed speeds.",
+        )
+    }
+
+<h2>8. Limitations</h2>
 <ul>
 <li>Labels come from a camera detector with a depth estimate, so errors against them include
 the label's own error; the simulated checks show the chain's own accuracy.</li>
@@ -458,6 +547,10 @@ Unlabelled road users make the stray-point count an upper bound on false points.
 <li>No antenna channel calibration is applied; angle errors include any channel mismatch.</li>
 <li>The virtual array is one horizontal line: no elevation. Cars above ±8.08 m/s alias in
 speed.</li>
+<li>The interference is simulated with a model of the receive filter (whose shape TI does not
+publish) and added to recorded frames; no recording with real interfering radars was used, and
+the other radars' settings span chosen ranges, not a survey of radars on the road. Its score is
+agreement with the clean frame, not with the labels.</li>
 <li>The MATLAB version has not been run yet; every number here comes from the Python code.</li>
 <li>Daytime recordings from one campus in 2019, from a parked radar; no hardware of my own.</li>
 </ul>
@@ -471,6 +564,11 @@ Recognition", IEEE Sensors Journal, vol. 21, no. 4, pp. 5119-5132, 2021.</li>
 <li>Texas Instruments, "AWR1843 Single-Chip 77- and 79-GHz FMCW Radar Sensor", data sheet
 SWRS222D, 2024; "xWR1843 Evaluation Module (xWR1843BOOST) Single-Chip mmWave Sensing
 Solution", user's guide SPRUIM4B, 2020.</li>
+<li>Texas Instruments, "Interference Mitigation on the AWR294x Transceiver", application
+note SWRA725, 2021.</li>
+<li>S. Neemat, O. Krasnov, A. Yarovoy, "An Interference Mitigation Technique for FMCW Radar
+Using Beat-Frequencies Interpolation in the STFT Domain", IEEE Transactions on Microwave Theory
+and Techniques, vol. 67, no. 3, pp. 1207-1220, 2019.</li>
 <li>H. Rohling, "Radar CFAR Thresholding in Clutter and Multiple Target Situations", IEEE
 Transactions on Aerospace and Electronic Systems, vol. 19, no. 4, pp. 608-621, 1983.</li>
 <li>W. J. Albersheim, "A Closed-Form Approximation to Robertson's Detection

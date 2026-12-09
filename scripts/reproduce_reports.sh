@@ -32,6 +32,12 @@ $PY scripts/speed_check.py
 $PY scripts/tdm_phase_check.py
 $PY scripts/receiver_phase_check.py
 
+echo "== interference (summaries from data/cache/interference, filled by run_interference.py)"
+$PY scripts/interference_model_check.py
+$PY scripts/chirp_start_check.py
+$PY scripts/run_interference.py --stage tuning --step 54 --summarise
+$PY scripts/run_interference.py --stage test --step 9 --summarise
+
 echo "== simulation"
 $PY scripts/sim_checks.py --settings final
 
@@ -40,5 +46,7 @@ $PY scripts/time_pipeline.py --settings baseline hann_pad64 final
 
 echo "== figures and report"
 $PY scripts/make_figures.py
+$PY scripts/interference_figures.py
+$PY scripts/interference_results_figure.py
 $PY scripts/make_report.py
 echo "done"
