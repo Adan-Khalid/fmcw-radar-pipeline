@@ -1,6 +1,6 @@
 # FMCW Radar Pipeline from Raw ADC to 3D Point Cloud, Evaluated on Measured Automotive Data
 
-From the raw samples of a 77 GHz automotive radar chip to a point cloud of range, angle and speed, with every step checked against simulated targets and labelled road users.
+From the raw samples of a 77 GHz automotive radar chip to a point cloud of range, angle and speed, with every step checked against simulated targets and labelled road users, and a study of how to repair bursts from other radars.
 
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -51,11 +51,11 @@ Details and intervals: [Interference from other radars](#interference-from-other
 
 </details>
 
-## Why this project
+## Problem
 
-Radar chips such as the AWR1843 come with demo software that prints a point cloud, and public toolkits provide the processing blocks. I wanted to see how well each step works on real recordings, so I built the chain from the equations, worked out what this chirp can and cannot measure, and scored each design choice against simulated targets with known positions and against labelled road users, keeping two recording days aside for the final score. Radars on the road also disturb each other, so I then studied how bursts from other radars can be found in the raw samples and repaired before the chain runs.
+Anyone who builds on a radar chip such as the AWR1843 starts from a point cloud: the chip's demo software prints one, and public toolkits provide the processing blocks. How good that point cloud is decides what tracking or classification can do later, but the toolkits I found show point clouds as pictures and do not score them. I wanted to see how well each step works on real recordings, so I built the chain from the equations, worked out what this chirp can and cannot measure, and scored each design choice against simulated targets with known positions and against labelled road users, keeping two recording days aside for the final score. Radars on the road also disturb each other, so I then studied how bursts from other radars can be found in the raw samples and repaired before the chain runs.
 
-## How it works
+## Approach
 
 ```mermaid
 flowchart LR
@@ -227,7 +227,20 @@ uv run python scripts/evaluate_real.py --settings baseline hann_pad64 final --sp
 uv run python scripts/found_controls.py --settings baseline hann_pad64 final
 ```
 
-These process and score whichever test-day recordings are present (one to two minutes per recording and setting on a laptop). They overwrite the files in `reports/real/test/` with results for those recordings only; `git checkout -- reports` restores the published ones.
+These process and score whichever test-day recordings are present (two to three minutes per recording and setting on a laptop). They overwrite the files in `reports/real/test/` with results for those recordings only; `git checkout -- reports` restores the published ones.
+
+To run the chain on one frame from your own code:
+
+```python
+from fmcwpipe.config import load_config
+from fmcwpipe.io import frame_paths, load_frame, sequence_dir
+from fmcwpipe.pipeline import process_frame
+from fmcwpipe.reporting import named_settings
+
+path = frame_paths(sequence_dir("2019_05_09_mlms003"))[300]  # in the data folder set up above
+result = process_frame(load_frame(path), load_config(), named_settings("final"))
+print(result.points[["range_m", "azimuth_deg", "speed_mps"]])
+```
 
 To rebuild every result, download all 22 recordings, run the pipeline for the tuning-day settings and the test days, then the interference scoring and the script that writes everything else (the pipeline runs take about one and a half hours on a laptop, the interference scoring about two hours on the tuning days and four to seven on the test days with two processes):
 
@@ -265,15 +278,15 @@ PY="uv run python" bash scripts/reproduce_reports.sh   # on Windows, run it in G
 
 ## Limitations
 
-- **Labels are not survey truth.** They come from a camera detector with a depth estimate, so errors against them include the labels' own error; the simulated checks show the pipeline's accuracy on its own.
-- **"Found" is a distance test.** A point near a labelled object may come from something next to it; the chance level and the stray-point count show how much that matters. Some road users are unlabelled, so the stray-point count is an upper bound on false points.
-- **Speed wraps around above ±8.08 m/s**, which some cars exceed.
-- **No height and coarse angle.** One horizontal row of virtual antennas measures azimuth only, at 14.3° resolution; side-by-side objects at the same range and speed merge.
-- **No antenna calibration.** Channel gain and phase mismatches are not corrected: the phase step between the two transmitter halves comes mostly from receivers RX1 and RX4 being out of phase, and why the TDM correction hurts on these recordings is open.
-- **Not real time in Python.** 37.2 ms per frame on one thread against a 33.3 ms frame period; the FFTs take most of it.
-- **The interference is simulated.** The bursts come from a model of the chip's receive filter, whose shape TI does not publish, and are added to real frames; no recording with real interfering radars was used. The other radars' chirp settings are drawn from ranges I chose to span settings well on both sides of this radar's, not from a survey of radars on the road.
-- **The interference score is agreement with the clean frame.** It shows how much of the clean result a repair keeps, not whether that result was right; the labels score the clean result. The true and strong-hit masks use the known interference and are references only.
-- **Recorded data only.** Daytime, one campus, a parked radar, 2019; no hardware of my own. Research and education use.
+- Labels are not survey truth. They come from a camera detector with a depth estimate, so errors against them include the labels' own error; the simulated checks show the pipeline's accuracy on its own.
+- "Found" is a distance test. A point near a labelled object may come from something next to it; the chance level and the stray-point count show how much that matters. Some road users are unlabelled, so the stray-point count is an upper bound on false points.
+- Speed wraps around above ±8.08 m/s, which some cars exceed.
+- No height and coarse angle. One horizontal row of virtual antennas measures azimuth only, at 14.3° resolution; side-by-side objects at the same range and speed merge.
+- No antenna calibration. Channel gain and phase mismatches are not corrected: the phase step between the two transmitter halves comes mostly from receivers RX1 and RX4 being out of phase, and why the TDM correction hurts on these recordings is open.
+- Not real time in Python. 37.2 ms per frame on one thread against a 33.3 ms frame period; the FFTs take most of it.
+- The interference is simulated. The bursts come from a model of the chip's receive filter, whose shape TI does not publish, and are added to real frames; no recording with real interfering radars was used. The other radars' chirp settings are drawn from ranges I chose to span settings well on both sides of this radar's, not from a survey of radars on the road.
+- The interference score is agreement with the clean frame. It shows how much of the clean result a repair keeps, not whether that result was right; the labels score the clean result. The true and strong-hit masks use the known interference and are references only.
+- Recorded data only. Daytime, one campus, a parked radar, 2019; no hardware of my own. Research and education use.
 
 Next steps: resolve speed wrap-around with a second chirp setting, measure and correct the antenna channel phases, drop the leakage bins near 28 m, and try the interference repairs on recordings with real interfering radars.
 

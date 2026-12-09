@@ -25,6 +25,8 @@ Raw data never goes into git. This folder only holds this file.
   ...
 ```
 
+To check an extraction, count the CSV files in each `text_labels/` folder and compare with the `label_files` column of `reports/data/label_issues.csv`, which lists all 22 recordings. For the test-day recordings, the number of files in `radar_raw_frame/` should also equal the `frames` column of `reports/real/test/final/per_sequence.csv`.
+
 ## For MATLAB Online
 
 MATLAB Online cannot read files on your laptop. Upload a few frame files (each about 1 MB) or one sequence (about 1.2 GB) to MATLAB Drive and point the MATLAB scripts at that folder.
