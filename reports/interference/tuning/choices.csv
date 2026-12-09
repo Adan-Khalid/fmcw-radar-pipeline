@@ -1,0 +1,133 @@
+family,rank,run,mean_clean_point_f1,mean_found_within_0.5_m,mean_stray_moving_points_per_frame,mean_mask_precision,mean_mask_recall,inr_levels
+chip detector with zero,1,chip_k4_w0+zero,0.659131,0.904639,36.5,0.682786,0.144479,2
+chip detector with zero,2,chip_k3_w0+zero,0.650604,0.904639,37.7451,0.516262,0.212254,2
+chip detector with zero,3,chip_k6_w0+zero,0.64593,0.89433,38.6176,0.999539,0.083666,2
+chip detector with zero,4,chip_k8_w2+zero,0.638063,0.917526,42.5343,0.981568,0.174478,2
+chip detector with zero,5,chip_k8_w0+zero,0.634167,0.904639,40.5098,0.999988,0.06297,2
+chip detector with zero,6,chip_k6_w2+zero,0.629822,0.912371,40.9485,0.960449,0.228432,2
+chip detector with zero,7,chip_k12_w2+zero,0.621712,0.907216,48.0074,0.898708,0.139272,2
+chip detector with zero,8,chip_k16_w2+zero,0.614796,0.902062,45.9093,,0.106215,2
+chip detector with zero,9,chip_k12_w0+zero,0.613593,0.909794,44.2034,0.999983,0.0447043,2
+chip detector with zero,10,chip_k16_w0+zero,0.594879,0.89433,47.7525,,0.0297225,2
+chip detector with zero,11,chip_k2_w0+zero,0.590249,0.92268,38.576,0.312046,0.334122,2
+chip detector with zero,12,chip_k4_w2+zero,0.581479,0.920103,39.549,0.654669,0.379011,2
+chip detector with zero,13,chip_k3_w2+zero,0.534316,0.917526,39.826,0.516936,0.505705,2
+chip detector with zero,14,chip_k2_w2+zero,0.488279,0.925258,41.8824,0.305706,0.657606,2
+chip detector with taper,1,chip_k8_w0+taper,0.674411,0.920103,32.1544,0.999988,0.06297,2
+chip detector with taper,2,chip_k12_w0+taper,0.670696,0.920103,33.3725,0.999983,0.0447043,2
+chip detector with taper,3,chip_k12_w2+taper,0.670534,0.917526,36.0588,0.898708,0.139272,2
+chip detector with taper,4,chip_k8_w2+taper,0.669926,0.920103,35.7525,0.981568,0.174478,2
+chip detector with taper,5,chip_k6_w0+taper,0.652866,0.914948,32.3235,0.999539,0.083666,2
+chip detector with taper,6,chip_k16_w2+taper,0.646287,0.907216,33.848,,0.106215,2
+chip detector with taper,7,chip_k16_w0+taper,0.646147,0.909794,32.8309,,0.0297225,2
+chip detector with taper,8,chip_k6_w2+taper,0.645893,0.914948,35.9853,0.960449,0.228432,2
+chip detector with taper,9,chip_k4_w0+taper,0.60746,0.920103,33.8137,0.682786,0.144479,2
+chip detector with taper,10,chip_k4_w2+taper,0.600152,0.920103,38.4828,0.654669,0.379011,2
+chip detector with taper,11,chip_k3_w0+taper,0.584341,0.930412,38.4363,0.516262,0.212254,2
+chip detector with taper,12,chip_k3_w2+taper,0.577459,0.930412,44.5417,0.516936,0.505705,2
+chip detector with taper,13,chip_k2_w0+taper,0.523975,0.93299,49.2181,0.312046,0.334122,2
+chip detector with taper,14,chip_k2_w2+taper,0.516054,0.930412,58.2059,0.305706,0.657606,2
+chip detector with linear,1,chip_k3_w0+linear,0.709322,0.912371,27.1544,0.516262,0.212254,2
+chip detector with linear,2,chip_k4_w0+linear,0.706875,0.912371,26.2279,0.682786,0.144479,2
+chip detector with linear,3,chip_k6_w0+linear,0.702312,0.902062,25.4412,0.999539,0.083666,2
+chip detector with linear,4,chip_k6_w2+linear,0.69982,0.909794,29.8578,0.960449,0.228432,2
+chip detector with linear,5,chip_k8_w2+linear,0.697141,0.914948,29.1348,0.981568,0.174478,2
+chip detector with linear,6,chip_k4_w2+linear,0.695065,0.92268,29.4706,0.654669,0.379011,2
+chip detector with linear,7,chip_k8_w0+linear,0.690807,0.912371,26.7794,0.999988,0.06297,2
+chip detector with linear,8,chip_k12_w2+linear,0.677838,0.904639,31.2598,0.898708,0.139272,2
+chip detector with linear,9,chip_k3_w2+linear,0.668011,0.925258,30.3064,0.516936,0.505705,2
+chip detector with linear,10,chip_k2_w0+linear,0.666466,0.925258,30.8137,0.312046,0.334122,2
+chip detector with linear,11,chip_k16_w2+linear,0.65459,0.902062,32.8162,,0.106215,2
+chip detector with linear,12,chip_k12_w0+linear,0.64494,0.909794,34.3799,0.999983,0.0447043,2
+chip detector with linear,13,chip_k16_w0+linear,0.609237,0.896907,43.1029,,0.0297225,2
+chip detector with linear,14,chip_k2_w2+linear,0.589005,0.927835,35.3529,0.305706,0.657606,2
+chip detector with ar,1,chip_k3_w2+ar,0.76721,0.914948,19.5417,0.516936,0.505705,2
+chip detector with ar,2,chip_k4_w2+ar,0.758516,0.914948,20.7696,0.654669,0.379011,2
+chip detector with ar,3,chip_k2_w2+ar,0.757352,0.92268,17.8064,0.305706,0.657606,2
+chip detector with ar,4,chip_k2_w0+ar,0.744831,0.909794,23.2696,0.312046,0.334122,2
+chip detector with ar,5,chip_k6_w2+ar,0.736339,0.904639,23.6642,0.960449,0.228432,2
+chip detector with ar,6,chip_k3_w0+ar,0.729034,0.904639,24.4363,0.516262,0.212254,2
+chip detector with ar,7,chip_k8_w2+ar,0.725261,0.909794,24.6348,0.981568,0.174478,2
+chip detector with ar,8,chip_k4_w0+ar,0.715207,0.902062,24.8333,0.682786,0.144479,2
+chip detector with ar,9,chip_k6_w0+ar,0.693564,0.902062,27.5539,0.999539,0.083666,2
+chip detector with ar,10,chip_k12_w2+ar,0.675806,0.904639,32.7917,0.898708,0.139272,2
+chip detector with ar,11,chip_k8_w0+ar,0.674223,0.909794,30.4118,0.999988,0.06297,2
+chip detector with ar,12,chip_k16_w2+ar,0.644736,0.904639,37.2132,,0.106215,2
+chip detector with ar,13,chip_k12_w0+ar,0.635357,0.907216,37.3505,0.999983,0.0447043,2
+chip detector with ar,14,chip_k16_w0+ar,0.602861,0.896907,45.0049,,0.0297225,2
+residual detector with zero,1,residual_k8_w0+zero,0.663918,0.907216,32.9069,0.997643,0.136167,2
+residual detector with zero,2,residual_k6_w0+zero,0.661053,0.914948,31.0025,0.989343,0.206573,2
+residual detector with zero,3,residual_k12_w2+zero,0.652245,0.917526,33.4804,0.996322,0.194377,2
+residual detector with zero,4,residual_k12_w0+zero,0.651486,0.909794,36.5172,0.999931,0.0783383,2
+residual detector with zero,5,residual_k16_w2+zero,0.650749,0.909794,35.375,0.99828,0.16072,2
+residual detector with zero,6,residual_k16_w0+zero,0.649228,0.907216,37.2819,1,0.0588849,2
+residual detector with zero,7,residual_k4_w0+zero,0.63176,0.914948,32.9289,0.952563,0.338244,2
+residual detector with zero,8,residual_k8_w2+zero,0.612484,0.914948,31.8137,0.951977,0.321801,2
+residual detector with zero,9,residual_k3_w0+zero,0.600205,0.914948,36.8946,0.893262,0.442304,2
+residual detector with zero,10,residual_k6_w2+zero,0.561861,0.92268,34.902,0.887738,0.468442,2
+residual detector with zero,11,residual_k2_w0+zero,0.553991,0.920103,47.1005,0.7347,0.614666,2
+residual detector with zero,12,residual_k4_w2+zero,0.511288,0.92268,43.2181,0.790568,0.685838,2
+residual detector with zero,13,residual_k1.5_w0+zero,0.502604,0.927835,54.3603,0.291477,0.760991,2
+residual detector with zero,14,residual_k3_w2+zero,0.49798,0.927835,50.3995,0.6986,0.802162,2
+residual detector with zero,15,residual_k2_w2+zero,0.485228,0.93299,60.9314,0.504331,0.915907,2
+residual detector with zero,16,residual_k1.5_w2+zero,0.457624,0.938144,60.7549,0.150084,0.966014,2
+residual detector with taper,1,residual_k16_w0+taper,0.693164,0.914948,29.8162,1,0.0588849,2
+residual detector with taper,2,residual_k16_w2+taper,0.691708,0.914948,33.5907,0.99828,0.16072,2
+residual detector with taper,3,residual_k12_w0+taper,0.671519,0.920103,31.424,0.999931,0.0783383,2
+residual detector with taper,4,residual_k12_w2+taper,0.662813,0.920103,35.3333,0.996322,0.194377,2
+residual detector with taper,5,residual_k8_w0+taper,0.620358,0.92268,33.6691,0.997643,0.136167,2
+residual detector with taper,6,residual_k8_w2+taper,0.609831,0.920103,37.8235,0.951977,0.321801,2
+residual detector with taper,7,residual_k6_w0+taper,0.58656,0.927835,37.4363,0.989343,0.206573,2
+residual detector with taper,8,residual_k6_w2+taper,0.579823,0.930412,42.0833,0.887738,0.468442,2
+residual detector with taper,9,residual_k4_w0+taper,0.560731,0.93299,49.0074,0.952563,0.338244,2
+residual detector with taper,10,residual_k4_w2+taper,0.553125,0.935567,55.5809,0.790568,0.685838,2
+residual detector with taper,11,residual_k3_w0+taper,0.546755,0.938144,60.2083,0.893262,0.442304,2
+residual detector with taper,12,residual_k3_w2+taper,0.539507,0.938144,67.8309,0.6986,0.802162,2
+residual detector with taper,13,residual_k2_w0+taper,0.5167,0.945876,74.2353,0.7347,0.614666,2
+residual detector with taper,14,residual_k2_w2+taper,0.509946,0.943299,80.701,0.504331,0.915907,2
+residual detector with taper,15,residual_k1.5_w0+taper,0.443197,0.951031,73.7721,0.291477,0.760991,2
+residual detector with taper,16,residual_k1.5_w2+taper,0.443141,0.951031,80.299,0.150084,0.966014,2
+residual detector with linear,1,residual_k16_w2+linear,0.694901,0.907216,27.0392,0.99828,0.16072,2
+residual detector with linear,2,residual_k12_w2+linear,0.692534,0.914948,27.1275,0.996322,0.194377,2
+residual detector with linear,3,residual_k6_w0+linear,0.692167,0.920103,27.5564,0.989343,0.206573,2
+residual detector with linear,4,residual_k8_w0+linear,0.690476,0.909794,27.1642,0.997643,0.136167,2
+residual detector with linear,5,residual_k12_w0+linear,0.681636,0.914948,27.6642,0.999931,0.0783383,2
+residual detector with linear,6,residual_k16_w0+linear,0.679318,0.907216,28,1,0.0588849,2
+residual detector with linear,7,residual_k8_w2+linear,0.661244,0.914948,28.2794,0.951977,0.321801,2
+residual detector with linear,8,residual_k4_w0+linear,0.660638,0.914948,32.6961,0.952563,0.338244,2
+residual detector with linear,9,residual_k3_w0+linear,0.642261,0.920103,35.8922,0.893262,0.442304,2
+residual detector with linear,10,residual_k6_w2+linear,0.617242,0.920103,33.0466,0.887738,0.468442,2
+residual detector with linear,11,residual_k2_w0+linear,0.608374,0.92268,43.1887,0.7347,0.614666,2
+residual detector with linear,12,residual_k4_w2+linear,0.581078,0.920103,41.5858,0.790568,0.685838,2
+residual detector with linear,13,residual_k3_w2+linear,0.562768,0.930412,47.6201,0.6986,0.802162,2
+residual detector with linear,14,residual_k1.5_w0+linear,0.554677,0.935567,50.402,0.291477,0.760991,2
+residual detector with linear,15,residual_k2_w2+linear,0.543948,0.938144,56.5319,0.504331,0.915907,2
+residual detector with linear,16,residual_k1.5_w2+linear,0.494404,0.948454,56.5294,0.150084,0.966014,2
+residual detector with ar,1,residual_k8_w2+ar,0.768985,0.912371,16.3333,0.951977,0.321801,2
+residual detector with ar,2,residual_k6_w2+ar,0.767761,0.914948,16.9436,0.887738,0.468442,2
+residual detector with ar,3,residual_k12_w2+ar,0.751187,0.907216,19.1961,0.996322,0.194377,2
+residual detector with ar,4,residual_k4_w2+ar,0.747352,0.917526,20.8137,0.790568,0.685838,2
+residual detector with ar,5,residual_k16_w2+ar,0.739035,0.907216,20.7917,0.99828,0.16072,2
+residual detector with ar,6,residual_k3_w0+ar,0.734744,0.917526,23.6789,0.893262,0.442304,2
+residual detector with ar,7,residual_k4_w0+ar,0.731993,0.909794,22.3603,0.952563,0.338244,2
+residual detector with ar,8,residual_k6_w0+ar,0.727143,0.909794,21.2402,0.989343,0.206573,2
+residual detector with ar,9,residual_k3_w2+ar,0.722081,0.920103,26.1103,0.6986,0.802162,2
+residual detector with ar,10,residual_k8_w0+ar,0.716187,0.904639,23.4681,0.997643,0.136167,2
+residual detector with ar,11,residual_k2_w0+ar,0.708893,0.917526,30.8701,0.7347,0.614666,2
+residual detector with ar,12,residual_k12_w0+ar,0.690232,0.909794,27.8627,0.999931,0.0783383,2
+residual detector with ar,13,residual_k2_w2+ar,0.680116,0.925258,40.2868,0.504331,0.915907,2
+residual detector with ar,14,residual_k16_w0+ar,0.678909,0.904639,29.5417,1,0.0588849,2
+residual detector with ar,15,residual_k1.5_w0+ar,0.594841,0.930412,44.2525,0.291477,0.760991,2
+residual detector with ar,16,residual_k1.5_w2+ar,0.53132,0.940722,52.9191,0.150084,0.966014,2
+smooth-window blanking length (true mask),1,oracle+taper_L32,0.537469,0.945876,84.8015,1,1,2
+smooth-window blanking length (true mask),2,oracle+taper_L16,0.533754,0.935567,70.4191,1,1,2
+smooth-window blanking length (true mask),3,oracle+taper_L8,0.517056,0.938144,59.8824,1,1,2
+smooth-window blanking length (true mask),4,oracle+taper_L4,0.504573,0.930412,55.0784,1,1,2
+smooth-window blanking length (true mask),5,oracle+taper_L2,0.497176,0.927835,53.6495,1,1,2
+AR order and context (true mask),1,oracle+ar_p16_M64,0.729079,0.920103,27.4338,1,1,2
+AR order and context (true mask),2,oracle+ar_p16_M96,0.727587,0.920103,27.777,1,1,2
+AR order and context (true mask),3,oracle+ar_p24_M96,0.718214,0.920103,27.7451,1,1,2
+AR order and context (true mask),4,oracle+ar_p8_M64,0.715008,0.920103,32.4534,1,1,2
+AR order and context (true mask),5,oracle+ar_p8_M32,0.711764,0.920103,32.2402,1,1,2
+AR order and context (true mask),6,oracle+ar_p4_M32,0.698179,0.920103,33.2696,1,1,2
+AR order and context (true mask),7,oracle+ar_p4_M16,0.692043,0.925258,32.6127,1,1,2
