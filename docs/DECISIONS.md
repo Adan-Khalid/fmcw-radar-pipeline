@@ -38,7 +38,7 @@ On simulated frames a single strong target leaves about 91 sidelobe points with 
 
 ## D9. Zero-padded angle FFT with interpolation
 
-An 8-point angle FFT puts every point on one of eight angles, up to about 9 degrees from the true one inside ±50 degrees, which at 10 to 20 m moves the point well outside a tight gate. Padding to 64 points and fitting a parabola through the peak is the largest single gain on the tuning days (`docs/EXPERIMENTS.md` E5). Padding beyond 64 changes nothing measurable once the peak is interpolated (`reports/sim/angle_padding.csv`). The range-Doppler coupling correction is added with it; it moves points by up to about 3 cm at 8 m/s, which only the simulation can show.
+An 8-point angle FFT puts every point on one of eight angles, up to about 10 degrees from the true one inside ±50 degrees, which at 10 to 20 m moves the point well outside a tight gate. Padding to 64 points and fitting a parabola through the peak is the largest single gain on the tuning days (`docs/EXPERIMENTS.md` E5). Padding beyond 64 changes nothing measurable once the peak is interpolated (`reports/sim/angle_padding.csv`). The range-Doppler coupling correction is added with it; it moves points by up to about 3 cm at 8 m/s, which only the simulation can show.
 
 ## D10. OS-CFAR
 

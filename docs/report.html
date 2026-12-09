@@ -42,7 +42,7 @@ position) for every frame. Settings were chosen on two recording days (2019-04-0
 frame), so whole recordings stay on one side. Because frames of one recording are nearly the
 same, intervals below come from resampling whole recordings.</p>
 <p>Conventions were checked against the labels rather than assumed (two tuning
-recordings, moving objects, 1.5 m gate):</p>
+recordings, moving objects, 1.5 m gate, 2.5 m for cars):</p>
 <table><thead><tr><th>Recording</th><th>Variant</th><th>Found</th><th>Median angle error (deg)</th><th>Speed sign agrees</th></tr></thead><tbody><tr><td>2019_04_30_mlms000</td><td>as computed</td><td>0.999</td><td>0.817</td><td>0.985</td></tr><tr><td>2019_04_30_mlms000</td><td>range flipped</td><td>0.424</td><td>2.51</td><td>0.829</td></tr><tr><td>2019_04_30_mlms000</td><td>angle flipped</td><td>0.336</td><td>6.09</td><td>0.678</td></tr><tr><td>2019_04_09_pms1000</td><td>as computed</td><td>1</td><td>1.9</td><td>0.986</td></tr><tr><td>2019_04_09_pms1000</td><td>range flipped</td><td>0.415</td><td>4.19</td><td>0.458</td></tr><tr><td>2019_04_09_pms1000</td><td>angle flipped</td><td>0.704</td><td>6.34</td><td>0.843</td></tr></tbody></table>
 
 <h2>2. Requirements and radar design</h2>
@@ -106,7 +106,7 @@ radar point within 0.5 m of a moving labelled road user; the chance column is th
 with the labels moved to random angles at the same range.</p>
 <table><thead><tr><th>Settings</th><th>Found</th><th>Chance</th><th>Stray moving pts/frame</th><th>Angle err (deg)</th><th>Points/frame</th></tr></thead><tbody><tr><td>Minimal: no windows, 8-point angle FFT, CA-CFAR</td><td>43.0 %</td><td>14.1 %</td><td>21.6</td><td>3.13</td><td>80.1</td></tr><tr><td>+ Hann windows</td><td>42.0 %</td><td>11.5 %</td><td>15</td><td>3.13</td><td>47.8</td></tr><tr><td>+ Blackman windows</td><td>42.0 %</td><td>11.1 %</td><td>12.7</td><td>3.13</td><td>41.6</td></tr><tr><td>+ Chebyshev 60 dB windows</td><td>42.0 %</td><td>11.7 %</td><td>14.5</td><td>3.13</td><td>47.3</td></tr><tr><td>Standard: Hann, angle FFT padded to 64, CA-CFAR</td><td>88.4 %</td><td>13.7 %</td><td>12.3</td><td>1.02</td><td>47.8</td></tr><tr><td>Final: standard + OS-CFAR</td><td>90.5 %</td><td>15.3 %</td><td>7.91</td><td>1.01</td><td>49.2</td></tr><tr><td>standard + clutter removal</td><td>88.7 %</td><td>11.5 %</td><td>12.7</td><td>1.06</td><td>40.6</td></tr><tr><td>standard + TDM correction</td><td>81.6 %</td><td>14.2 %</td><td>12.6</td><td>1.43</td><td>47.8</td></tr></tbody></table>
 <p>Hann windows do not find more objects but remove many sidelobe points; zero padding with
-interpolation is the largest gain, because an 8-point angle FFT moves points up to about 9°
+interpolation is the largest gain, because an 8-point angle FFT moves points up to about 10°
 away from the object; OS-CFAR keeps the found rate and cuts stray points, and the false-alarm
 sweep shows it ahead of CA-CFAR at every operating point tried. Static clutter removal deletes
 parked objects without helping moving ones.</p>
@@ -136,7 +136,7 @@ the held-out days; brackets are 95 % intervals from resampling recordings.</p>
 <p>Per recording, the final chain's found rate within 1 m ranges from
 86.5 % to 100.0 % (minimal chain
 10.9 % to 91.9 %). Speed errors are dominated by
-the labels: radar and labelled speeds agree in scale (orthogonal-fit slope
+the labels: on the tuning days, radar and labelled speeds agree in scale (orthogonal-fit slope
 0.97 for cyclists and 1.16 for cars), while for pedestrians the
 slope is 0.71. Static labelled objects (6,508) are found
 within 1.5 m (cars 2.5 m) at 0.984; 5,967 objects have
@@ -170,8 +170,9 @@ whole recordings.</p>
 <figure><img src="../reports/figures/interference_results.png" style="width:100%" alt="Test days: F1 and stray moving points against INR, and every mask and repair at 30 dB."><figcaption>Test days: F1 and stray moving points against INR, and every mask and repair at 30 dB.</figcaption></figure>
 <p>AR repair gives the largest gain: against no repair on the same resampled recordings, the
 chip-style detector with AR adds +0.041 to the F1 at 20 dB
-(+0.022 to +0.062) and +0.317
-at 40 dB. Repairing every hit sample is worse than repairing only the strongly hit ones: zeroing
+(+0.022 to +0.062) and +0.315
+at 40 dB. Repairing every hit sample is usually worse than repairing only the strongly hit
+ones: zeroing
 the true mask at 20 dB gives 0.494, below no repair
 (0.849), and even with AR the true mask trails the strong-hit mask at 30 dB
 (0.728 against 0.856). Cutting samples from some
@@ -180,13 +181,18 @@ into false moving points: blanking with the true mask gives 27.8
 stray moving points per frame even at 0 dB (no repair: 9.3). Blanking also
 inflates a "found within 0.5 m" score simply by making more points
 (226 points per frame at 20 dB against 50.4),
-which is why the F1 against the clean frame is the main score. Below 20 dB the detectors flag
-almost nothing. The gain holds with exactly one, two or three other radars and with a receive
-filter half as long, and the tuning days gave the same picture (no repair
+which is why the F1 against the clean frame is the main score. Below 20 dB the residual
+detector flags nothing; the chip-style detector still flags 1.2 % of
+the samples at 10 dB, only 4 % of them on interference, but AR
+refills them so closely that the F1 barely moves (0.957 against
+0.958). The gain holds with exactly one, two or three other radars and with a
+receive filter half as long, and the tuning days gave the same picture (no repair
 0.834 and 0.292 at 20 and 40 dB, against
 0.849 and 0.313 here). The AR repair is the slow step in Python:
-a median of 363 ms per frame after the chip-style detector, against
-89 ms for the whole chain.</p>
+in the scoring run at 20 dB it took a median of 363 ms per frame
+after the chip-style detector, against 89 ms for the whole chain in the
+same run (two scoring processes shared the laptop; timed on its own the chain takes
+37.2 ms).</p>
 <figure><img src="../reports/figures/interference_chirp.png" style="width:85%" alt="One tuning-day chirp at 20 dB: the burst, the true and detected masks, and the four repairs against the clean samples."><figcaption>One tuning-day chirp at 20 dB: the burst, the true and detected masks, and the four repairs against the clean samples.</figcaption></figure>
 <figure><img src="../reports/figures/interference_before_after.png" style="width:100%" alt="One tuning-day frame at 40 dB: clean, interfered with no repair, and after the residual detector and AR repair, which restores the moving objects near 10 m but leaves columns of false points at a few fixed speeds."><figcaption>One tuning-day frame at 40 dB: clean, interfered with no repair, and after the residual detector and AR repair, which restores the moving objects near 10 m but leaves columns of false points at a few fixed speeds.</figcaption></figure>
 

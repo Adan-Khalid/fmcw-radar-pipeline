@@ -140,6 +140,7 @@ def interference_numbers() -> dict:
         "itf_cfg_ar_context": str(icfg["repairs"]["ar"]["context"]),
     }
     test = REPORTS / "interference" / "test"
+    f1 = {}
     for r in read_csv(test / "summary.csv"):
         if r["run"] == "clean":
             n["itf_frames"] = f"{int(r['frames']):,}"
@@ -155,7 +156,8 @@ def interference_numbers() -> dict:
         else:
             pre = f"itf_n{r['count_setting']}"
         k = f"{pre}_{_run_key(r['run'])}"
-        n[f"{k}_f1"] = f"{_f(r['clean_point_f1']):.3f}"
+        f1[k] = _f(r["clean_point_f1"])
+        n[f"{k}_f1"] = f"{f1[k]:.3f}"
         n[f"{k}_f1_lo"] = f"{_f(r['clean_point_f1_ci_low']):.3f}"
         n[f"{k}_f1_hi"] = f"{_f(r['clean_point_f1_ci_high']):.3f}"
         n[f"{k}_stray"] = f"{_f(r['stray_moving_points_per_frame']):.1f}"
@@ -166,6 +168,10 @@ def interference_numbers() -> dict:
         n[f"{k}_chance"] = pct(r["chance_within_0.5_m"])
         n[f"{k}_rise"] = f"{_f(r['noise_floor_rise_db']):.1f}"
         n[f"{k}_mask_p"] = f"{_f(r['mask_precision']):.2f}"
+        if r["mask_precision"]:
+            n[f"{k}_mask_p_pct"] = pct(r["mask_precision"], 0)
+        if r["flagged_share"]:
+            n[f"{k}_flagged"] = pct(r["flagged_share"], 1)
         n[f"{k}_mask_r"] = f"{_f(r['mask_recall']):.2f}"
         n[f"{k}_t_detect"] = f"{_f(r['t_detect_ms_median']):.0f}"
         n[f"{k}_t_repair"] = f"{_f(r['t_repair_ms_median']):.0f}"
@@ -179,7 +185,8 @@ def interference_numbers() -> dict:
         else:
             pre = f"itf_n{r['count_setting']}"
         k = f"{pre}_{_run_key(r['run'])}"
-        n[f"{k}_gain"] = f"{_f(r['f1_gain_over_none']):+.3f}"
+        # the observed gap between the two F1 values; the interval comes from the resamples
+        n[f"{k}_gain"] = f"{f1[k] - f1[f'{pre}_none']:+.3f}"
         n[f"{k}_gain_lo"] = f"{_f(r['f1_gain_ci_low']):+.3f}"
         n[f"{k}_gain_hi"] = f"{_f(r['f1_gain_ci_high']):+.3f}"
     tun = REPORTS / "interference" / "tuning" / "summary.csv"

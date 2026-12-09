@@ -302,7 +302,7 @@ position) for every frame. Settings were chosen on two recording days (2019-04-0
 frame), so whole recordings stay on one side. Because frames of one recording are nearly the
 same, intervals below come from resampling whole recordings.</p>
 <p>Conventions were checked against the labels rather than assumed (two tuning
-recordings, moving objects, 1.5 m gate):</p>
+recordings, moving objects, 1.5 m gate, 2.5 m for cars):</p>
 {
         table(
             ["Recording", "Variant", "Found", "Median angle error (deg)", "Speed sign agrees"],
@@ -401,7 +401,7 @@ with the labels moved to random angles at the same range.</p>
         )
     }
 <p>Hann windows do not find more objects but remove many sidelobe points; zero padding with
-interpolation is the largest gain, because an 8-point angle FFT moves points up to about 9°
+interpolation is the largest gain, because an 8-point angle FFT moves points up to about 10°
 away from the object; OS-CFAR keeps the found rate and cuts stray points, and the false-alarm
 sweep shows it ahead of CA-CFAR at every operating point tried. Static clutter removal deletes
 parked objects without helping moving ones.</p>
@@ -444,7 +444,7 @@ the held-out days; brackets are 95 % intervals from resampling recordings.</p>
 <p>Per recording, the final chain's found rate within 1 m ranges from
 {N["perrec_final_1_min"]} to {N["perrec_final_1_max"]} (minimal chain
 {N["perrec_baseline_1_min"]} to {N["perrec_baseline_1_max"]}). Speed errors are dominated by
-the labels: radar and labelled speeds agree in scale (orthogonal-fit slope
+the labels: on the tuning days, radar and labelled speeds agree in scale (orthogonal-fit slope
 {N["tls_cyclist"]} for cyclists and {N["tls_car"]} for cars), while for pedestrians the
 slope is {N["tls_pedestrian"]}. Static labelled objects ({N["static_objects"]}) are found
 within 1.5 m (cars 2.5 m) at {N["final_static_found"]}; {N["unknown_objects"]} objects have
@@ -504,7 +504,8 @@ whole recordings.</p>
 <p>AR repair gives the largest gain: against no repair on the same resampled recordings, the
 chip-style detector with AR adds {N["itf_20_chip_ar_gain"]} to the F1 at 20 dB
 ({N["itf_20_chip_ar_gain_lo"]} to {N["itf_20_chip_ar_gain_hi"]}) and {N["itf_40_chip_ar_gain"]}
-at 40 dB. Repairing every hit sample is worse than repairing only the strongly hit ones: zeroing
+at 40 dB. Repairing every hit sample is usually worse than repairing only the strongly hit
+ones: zeroing
 the true mask at 20 dB gives {N["itf_20_oracle_zero_f1"]}, below no repair
 ({N["itf_20_none_f1"]}), and even with AR the true mask trails the strong-hit mask at 30 dB
 ({N["itf_30_oracle_ar_f1"]} against {N["itf_30_strong_ar_f1"]}). Cutting samples from some
@@ -513,13 +514,18 @@ into false moving points: blanking with the true mask gives {N["itf_0_oracle_tap
 stray moving points per frame even at 0 dB (no repair: {N["itf_0_none_stray"]}). Blanking also
 inflates a "found within 0.5 m" score simply by making more points
 ({N["itf_20_oracle_taper_points"]} points per frame at 20 dB against {N["itf_clean_points"]}),
-which is why the F1 against the clean frame is the main score. Below 20 dB the detectors flag
-almost nothing. The gain holds with exactly one, two or three other radars and with a receive
-filter half as long, and the tuning days gave the same picture (no repair
+which is why the F1 against the clean frame is the main score. Below 20 dB the residual
+detector flags nothing; the chip-style detector still flags {N["itf_10_chip_ar_flagged"]} of
+the samples at 10 dB, only {N["itf_10_chip_ar_mask_p_pct"]} of them on interference, but AR
+refills them so closely that the F1 barely moves ({N["itf_10_chip_ar_f1"]} against
+{N["itf_10_none_f1"]}). The gain holds with exactly one, two or three other radars and with a
+receive filter half as long, and the tuning days gave the same picture (no repair
 {N["itf_tuning_20_none_f1"]} and {N["itf_tuning_40_none_f1"]} at 20 and 40 dB, against
 {N["itf_20_none_f1"]} and {N["itf_40_none_f1"]} here). The AR repair is the slow step in Python:
-a median of {N["itf_20_chip_ar_t_repair"]} ms per frame after the chip-style detector, against
-{N["itf_clean_chain_ms"]} ms for the whole chain.</p>
+in the scoring run at 20 dB it took a median of {N["itf_20_chip_ar_t_repair"]} ms per frame
+after the chip-style detector, against {N["itf_clean_chain_ms"]} ms for the whole chain in the
+same run (two scoring processes shared the laptop; timed on its own the chain takes
+{N["final_ms"]} ms).</p>
 {
         fig(
             REPORTS / "figures" / "interference_chirp.png",

@@ -165,7 +165,7 @@ flowchart LR
 Every threshold and setting was chosen on the tuning days and left unchanged for the test days. The test days use every ninth frame (1,000 frames from 10 recordings, 138 runs of the chain per frame). The score is the F1 of the points against the clean frame's points (a point counts as kept if one lies within 0.5 m), plus stray moving points. Two masks use the known interference and are there as references, not as detectors: the *true mask* marks every sample the interference lifts above the noise, the *strong-hit mask* only those it lifts at least 10 dB above. Brackets: 95 % intervals from resampling whole recordings.
 
 <p align="center">
-  <img src="reports/figures/interference_results.png" alt="Three panels for the test days. Left: agreement with the clean frame's points against INR from 0 to 40 dB; with no repair it falls from 0.99 to 0.31, with either detector and AR repair it stays above 0.6. Middle: stray moving points per frame against INR; with no repair they rise from 9 to over 100, with AR repair to about 30. Right: at 30 dB, F1 for every mask and repair; AR is highest for every mask" width="900">
+  <img src="reports/figures/interference_results.png" alt="Three panels for the test days. Left: agreement with the clean frame's points against INR from 0 to 40 dB; with no repair it falls from 0.99 to 0.31, with either detector and AR repair it stays above 0.6. Middle: stray moving points per frame against INR; with no repair they rise from 9 to over 100, with either detector and AR repair to 31.3 to 34.4 at 40 dB. Right: at 30 dB, F1 for every mask and repair; AR is highest for every mask" width="900">
 </p>
 <p align="center"><em>Test days: AR repair keeps most of the point cloud up to 40 dB; with the other repairs the gain is smaller.</em></p>
 
@@ -179,17 +179,17 @@ Every threshold and setting was chosen on the tuning days and left unchanged for
 | Stray moving points per frame: no repair, chip-style + AR, residual + AR | 13.2, 10.8, 11.8 | 59.2, 16.3, 14.4 | 104.3, 34.4, 31.3 |
 | Rise of the noise floor with no repair | 1.0 dB | 4.9 dB | 12.5 dB |
 
-AR repair gives the largest gain at every level from 20 dB up. Against no repair, on the same resampled recordings, the chip-style detector with AR adds +0.041 to the F1 at 20 dB (+0.022 to +0.062) and +0.317 at 40 dB (+0.257 to +0.375); with the residual detector the gains are +0.019 (+0.010 to +0.030) and +0.325 (+0.258 to +0.393). Zeroing and the straight line also help at 30 and 40 dB, but less: with the residual detector at 30 dB the F1 is 0.717 with zeroing, 0.606 with the line and 0.828 with AR.
+AR repair gives the largest gain at every level from 20 dB up. Against no repair, on the same resampled recordings, the chip-style detector with AR adds +0.041 to the F1 at 20 dB (+0.022 to +0.062) and +0.315 at 40 dB (+0.257 to +0.375); with the residual detector the gains are +0.019 (+0.010 to +0.030) and +0.323 (+0.258 to +0.393). Zeroing and the straight line also help at 30 and 40 dB, but less: with the residual detector at 30 dB the F1 is 0.717 with zeroing, 0.606 with the line and 0.828 with AR.
 
 I had planned the true mask as the best case a detector could reach. It is not. Zeroing every sample of the true mask at 20 dB gives 0.494, well below no repair, and even with AR the true mask loses to the strong-hit mask at 30 dB (0.728 against 0.856). Weak interference left in the samples raises the floor only a little; cutting out many samples distorts strong echoes from chirp to chirp, and that costs more.
 
-Blanking shows this most clearly. Cutting a stretch of samples from some chirps and not others makes a strong echo's amplitude change from chirp to chirp, and the Doppler FFT turns that into points at other speeds. With the true mask and blanking, the chain finds 226 points per frame at 20 dB, against 50.4 on the clean frame. Even at 0 dB, where the bursts barely reach the noise, it reports 27.8 stray moving points per frame against 9.3. The extra points also land near labelled objects by chance more often (30.3 % against 14.7 %), so a "found within 0.5 m" score would reward blanking (89.9 % against 80.5 %). That is why the main score here is the F1 against the clean frame.
+Blanking shows this most clearly. Cutting a stretch of samples from some chirps and not others makes a strong echo's amplitude change from chirp to chirp, and the Doppler FFT turns that into points at other speeds. With the true mask and blanking, the chain finds 226 points per frame at 20 dB, against 50.4 on the clean frame. Even at 0 dB, where the bursts barely reach the noise, it reports 27.8 stray moving points per frame against 9.3. The extra points also land near labelled objects by chance more often (at 20 dB, 30.3 % against 14.7 % with no repair), so a "found within 0.5 m" score would reward blanking (89.9 % against 80.5 %). That is why the main score here is the F1 against the clean frame.
 
-At 10 dB both detectors flag almost nothing, and the F1 stays within 0.002 of no repair (0.958). That is what they should do: repairing the true mask at this level costs a lot (zeroing gives 0.693).
+At 10 dB the residual detector flags nothing. The chip-style detector still flags 1.2 % of the samples, and only 4 % of its flags fall on interference, but AR fills those samples back in so closely that the F1 barely moves (0.957 against 0.958 with no repair). Doing little at this level is right: repairing the true mask costs a lot here (zeroing gives 0.693).
 
 The result does not hinge on the setup I picked. With exactly one, two or three other radars at 20 dB, the chip-style detector with AR gives 0.923, 0.885 and 0.863, against 0.894, 0.844 and 0.815 with no repair. With a receive filter half as long, so with gentler edges, it gives 0.894 against 0.853. The tuning days gave much the same numbers: no repair scored 0.834 at 20 dB and 0.292 at 40 dB there, against 0.849 and 0.313 here.
 
-The price is time. In Python on one thread, the median AR repair takes 363 ms per frame after the chip-style detector, which flags more samples, and 13 ms after the residual detector; the whole chain takes 89 ms.
+The price is time. In the test-day scoring run at 20 dB, the median AR repair took 363 ms per frame after the chip-style detector, which flags more samples, and 13 ms after the residual detector. The whole chain took 89 ms per frame in the same run, where two scoring processes shared the laptop; timed on its own it takes 37.2 ms.
 
 <p align="center">
   <img src="reports/figures/interference_before_after.png" alt="Three range-Doppler maps of one tuning-day frame with its radar points: the clean frame; the same frame with two other radars at INR 40 dB, where the noise floor is raised over the whole map and the moving pedestrian and cyclist near 10 m are mostly lost; and after the residual detector and AR repair, where the floor is back down and they return but columns of false points appear at a few fixed speeds" width="900">
@@ -227,7 +227,7 @@ uv run python scripts/evaluate_real.py --settings baseline hann_pad64 final --sp
 uv run python scripts/found_controls.py --settings baseline hann_pad64 final
 ```
 
-These process and score whichever test-day recordings are present (two to three minutes per recording and setting on a laptop). They overwrite the files in `reports/real/test/` with results for those recordings only; `git checkout -- reports` restores the published ones.
+These process and score whichever test-day recordings are present (a few minutes per recording and setting on a laptop). They overwrite the files in `reports/real/test/` with results for those recordings only; `git checkout -- reports` restores the published ones.
 
 To run the chain on one frame from your own code:
 
@@ -242,7 +242,7 @@ result = process_frame(load_frame(path), load_config(), named_settings("final"))
 print(result.points[["range_m", "azimuth_deg", "speed_mps"]])
 ```
 
-To rebuild every result, download all 22 recordings, run the pipeline for the tuning-day settings and the test days, then the interference scoring and the script that writes everything else (the pipeline runs take about one and a half hours on a laptop, the interference scoring about two hours on the tuning days and four to seven on the test days with two processes):
+To rebuild every result, download all 22 recordings, run the pipeline for the tuning-day settings and the test days, then the interference scoring and the script that writes everything else (this takes several hours on a laptop; the test-day interference scoring is the longest step):
 
 ```bash
 uv run python scripts/run_pipeline.py --split tuning --step 3 --settings baseline win_hann win_blackman win_chebyshev60 hann_pad64 cfar_os static_removed tdm_on tdm_os cal_os cal_tdm_os hann_pad64_pfa1e-02 hann_pad64_pfa1e-03 hann_pad64_pfa1e-05 hann_pad64_pfa1e-06 cfar_os_pfa1e-02 cfar_os_pfa1e-03 cfar_os_pfa1e-05 cfar_os_pfa1e-06
