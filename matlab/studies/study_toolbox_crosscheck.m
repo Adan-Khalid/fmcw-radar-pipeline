@@ -7,7 +7,8 @@
 %   or, if that file is missing, a simulated frame. Only cells far enough from the edges
 %   to have a full training window are compared, because the toolbox detector does not
 %   pad the edges. Both use the same threshold factor (fmcw.caAlpha), so the detections
-%   and thresholds should agree exactly.
+%   and thresholds should agree exactly. Saves reports/matlab/toolbox_crosscheck.csv and
+%   prints PASS when every decision agrees and the thresholds differ by less than 1e-5.
 
 hasToolbox = license('test', 'Phased_Array_System_Toolbox') && ...
     ~isempty(which('phased.CFARDetector2D'));
@@ -49,4 +50,18 @@ else
     fprintf('Detections: toolbox %d, fmcw.caCfar2d %d, same decision in %.4f %% of cells\n', ...
         nnz(detToolbox), nnz(myMask(lin)), 100 * agree);
     fprintf('Largest relative threshold difference: %.2g\n', thrDiff);
+    ok = agree == 1 && thrDiff < 1e-5;
+    outDir = fullfile(fmcw.repoRoot(), 'reports', 'matlab');
+    if ~isfolder(outDir)
+        mkdir(outDir);
+    end
+    writetable(table(numel(lin), nnz(detToolbox), nnz(myMask(lin)), agree, thrDiff, ok, ...
+        'VariableNames', {'cells', 'detections_toolbox', 'detections_fmcw', ...
+        'same_decision_share', 'threshold_rel_diff', 'pass'}), ...
+        fullfile(outDir, 'toolbox_crosscheck.csv'));
+    if ok
+        fprintf('MATLAB toolbox CFAR cross-check: PASS\n');
+    else
+        fprintf('MATLAB toolbox CFAR cross-check: FAIL\n');
+    end
 end

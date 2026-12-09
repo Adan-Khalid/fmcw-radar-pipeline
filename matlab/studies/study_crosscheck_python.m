@@ -6,7 +6,8 @@
 %     - the number of points in each, and points found by only one of them
 %     - the largest range, speed and angle difference of the points found by both
 %   PASS needs a relative power difference below 1e-4, the same points, and point
-%   differences below 1e-3 m, 1e-3 m/s and 0.05 degrees.
+%   differences below 1e-3 m, 1e-3 m/s and 0.05 degrees. The numbers are saved to
+%   reports/matlab/crosscheck_python.csv.
 
 root = fmcw.repoRoot();
 file = fullfile(root, 'data', 'export', 'matlab_crosscheck.mat');
@@ -43,6 +44,14 @@ end
 fprintf('Largest point differences: range %.2g m, speed %.2g m/s, angle %.2g deg\n', dR, dV, dA);
 
 ok = relPower < 1e-4 && onlyMatlab == 0 && onlyPython == 0 && dR < 1e-3 && dV < 1e-3 && dA < 0.05;
+outDir = fullfile(root, 'reports', 'matlab');
+if ~isfolder(outDir)
+    mkdir(outDir);
+end
+T = table(relPower, height(pts), size(pyKey, 1), onlyMatlab, onlyPython, dR, dV, dA, ok, ...
+    'VariableNames', {'power_rel_diff', 'points_matlab', 'points_python', 'only_matlab', ...
+    'only_python', 'range_diff_m', 'speed_diff_mps', 'angle_diff_deg', 'pass'});
+writetable(T, fullfile(outDir, 'crosscheck_python.csv'));
 if ok
     fprintf('MATLAB and Python cross-check: PASS\n');
 else

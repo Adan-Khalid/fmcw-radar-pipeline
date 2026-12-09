@@ -4,6 +4,7 @@
 %   fmcw.processFrame and saves:
 %     reports/matlab/real_range_doppler.png   range-Doppler map with the detections
 %     reports/matlab/real_point_cloud.png     bird's-eye point cloud with labelled positions
+%     reports/matlab/real_frame_points.csv    the points
 %   Change frameFile to look at another frame.
 
 root = fmcw.repoRoot();
@@ -22,6 +23,7 @@ s = fmcw.pipelineSettings();
 frame = fmcw.loadFrame(frameFile);
 labels = fmcw.loadLabels(labelFile);
 [pts, power, ~, ~, times] = fmcw.processFrame(frame, cfg, s, frameNo);
+writetable(pts, fullfile(outDir, 'real_frame_points.csv'));
 
 fprintf('Frame %d, settings %s: %d points, %d labelled objects\n', frameNo, s.name, ...
     height(pts), height(labels));

@@ -2,7 +2,8 @@
 %   Simulates one frame with three point targets, runs fmcw.processFrame, and checks
 %   that each target comes out at the right range, speed and angle, with the same
 %   tolerances as the Python test (tests/test_chain.py): 0.05 m, 0.02 m/s, 1.5 degrees.
-%   Saves reports/matlab/sim_range_doppler.png.
+%   Saves reports/matlab/sim_range_doppler.png and sim_targets.csv (truth, estimate and
+%   pass for each target).
 
 cfg = fmcw.radarConfig();
 s = fmcw.pipelineSettings('hann_pad64');
@@ -22,6 +23,7 @@ fprintf('%-7s %22s %22s %22s\n', 'Target', 'range true/est (m)', 'speed true/est
     'angle true/est (deg)');
 allPass = true;
 rMid = zeros(1, numel(targets));
+rows = zeros(numel(targets), 7);
 for i = 1:numel(targets)
     t = targets(i);
     rMid(i) = t.rangeM + t.speedMps * cfg.activeTime / 2;   % the target moves during the frame
@@ -33,10 +35,15 @@ for i = 1:numel(targets)
         t.speedMps, pts.speedMps(j), t.azimuthDeg, pts.azimuthDeg(j));
     ok = abs(eR) < 0.05 && abs(eV) < 0.02 && abs(eA) < 1.5;
     allPass = allPass && ok;
+    rows(i, :) = [rMid(i), pts.rangeM(j), t.speedMps, pts.speedMps(j), t.azimuthDeg, ...
+        pts.azimuthDeg(j), ok];
     fprintf('        errors: range %+.4f m, speed %+.4f m/s, angle %+.3f deg  %s\n', eR, eV, eA, ...
         passText(ok));
 end
 fprintf('Simulated frame check: %s\n', passText(allPass));
+writetable(array2table(rows, 'VariableNames', {'range_true_m', 'range_est_m', ...
+    'speed_true_mps', 'speed_est_mps', 'angle_true_deg', 'angle_est_deg', 'pass'}), ...
+    fullfile(outDir, 'sim_targets.csv'));
 
 r = fmcw.rangeAxis(cfg, size(power, 1));
 v = fmcw.speedAxis(cfg, size(power, 2));

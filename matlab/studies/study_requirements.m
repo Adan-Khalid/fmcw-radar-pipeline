@@ -3,6 +3,8 @@
 %   them when that file is present. Saves:
 %     reports/matlab/radar_limits_matlab.csv
 %     reports/matlab/link_budget_matlab.png
+%   and prints PASS when every limit is within 1e-5 of the Python value (the Python CSV
+%   keeps six significant digits).
 
 cfg = fmcw.radarConfig();
 s = fmcw.pipelineSettings();
@@ -50,6 +52,11 @@ if isfile(pyFile)
         end
     end
     fprintf('Largest relative difference to the Python limits: %.2g\n', worst);
+    if worst < 1e-5
+        fprintf('MATLAB and Python limits cross-check: PASS\n');
+    else
+        fprintf('MATLAB and Python limits cross-check: FAIL\n');
+    end
 else
     fprintf('(reports/limits/radar_limits.csv not found, Python comparison skipped)\n');
 end
