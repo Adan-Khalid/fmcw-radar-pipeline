@@ -45,20 +45,25 @@ pyFile = fullfile(root, 'reports', 'limits', 'radar_limits.csv');
 if isfile(pyFile)
     P = readtable(pyFile, 'TextType', 'char');
     worst = 0;
+    nCompared = 0;
     for i = 1:height(T)
         j = find(strcmp(P.quantity, T.quantity{i}), 1);
         if ~isempty(j)
             worst = max(worst, abs(T.value(i) - P.value(j)) / max(abs(P.value(j)), eps));
+            nCompared = nCompared + 1;
         end
     end
-    fprintf('Largest relative difference to the Python limits: %.2g\n', worst);
-    if worst < 1e-5
-        fprintf('MATLAB and Python limits cross-check: PASS\n');
-    else
-        fprintf('MATLAB and Python limits cross-check: FAIL\n');
-    end
+    fprintf('Largest relative difference to the Python limits: %.2g (%d limits)\n', worst, ...
+        nCompared);
+    limitsStatus = passText(nCompared > 0 && worst < 1e-5);
+    fprintf('MATLAB and Python limits cross-check: %s\n', limitsStatus);
+    limitsReason = sprintf(['%d limits compared with reports/limits/radar_limits.csv, ' ...
+        'largest relative difference %.2g (limit 1e-5)'], nCompared, worst);
 else
     fprintf('(reports/limits/radar_limits.csv not found, Python comparison skipped)\n');
+    worst = NaN;
+    limitsStatus = 'SKIP';
+    limitsReason = 'reports/limits/radar_limits.csv was not uploaded, nothing to compare with';
 end
 
 % ---- Link budget --------------------------------------------------------------
@@ -112,8 +117,17 @@ title('Link budget: power is not what limits the range')
 legend('Location', 'northeast')
 exportgraphics(fig, fullfile(outDir, 'link_budget_matlab.png'), 'Resolution', 150);
 fprintf('Saved %s\n', fullfile(outDir, 'link_budget_matlab.png'));
+fmcw.logResult('study_requirements', limitsStatus, worst, 'relative', limitsReason);
 
 % ---- Local functions ------------------------------------------------------------
+function txt = passText(ok)
+if ok
+    txt = 'PASS';
+else
+    txt = 'FAIL';
+end
+end
+
 function lossDb = processingLossDb(windowName, n)
 % SNR lost to a window: 10 log10(N * sum(w^2) / sum(w)^2).
 w = fmcw.windowFor(windowName, n);

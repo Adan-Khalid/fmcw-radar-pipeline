@@ -63,6 +63,14 @@ title('Simulated frame: range-Doppler map with true targets')
 legend('Location', 'northeast')
 exportgraphics(fig, fullfile(outDir, 'sim_range_doppler.png'), 'Resolution', 150);
 
+errRange = max(abs(rows(:, 2) - rows(:, 1)));
+errSpeed = max(abs(rows(:, 4) - rows(:, 3)));
+errAngle = max(abs(rows(:, 6) - rows(:, 5)));
+fmcw.logResult('study_simulated_frame', passText(allPass), errRange, 'm', sprintf([ ...
+    '%d targets, %d points; largest errors %.3g m, %.3g m/s, %.3g deg ' ...
+    '(limits 0.05 m, 0.02 m/s, 1.5 deg)'], numel(targets), height(pts), errRange, ...
+    errSpeed, errAngle));
+
 function txt = passText(ok)
 if ok
     txt = 'PASS';

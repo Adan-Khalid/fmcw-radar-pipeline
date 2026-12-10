@@ -11,6 +11,8 @@
 
 root = fmcw.repoRoot();
 file = fullfile(root, 'data', 'export', 'matlab_crosscheck.mat');
+assert(isfile(file), 'fmcw:data', ['%s is missing: upload the zip made by ' ...
+    'scripts/make_matlab_bundle.py'], file);
 D = load(file);
 cfg = fmcw.radarConfig();
 s = cleanSettings(D.settings);
@@ -53,10 +55,15 @@ T = table(relPower, height(pts), size(pyKey, 1), onlyMatlab, onlyPython, dR, dV,
     'only_python', 'range_diff_m', 'speed_diff_mps', 'angle_diff_deg', 'pass'});
 writetable(T, fullfile(outDir, 'crosscheck_python.csv'));
 if ok
-    fprintf('MATLAB and Python cross-check: PASS\n');
+    status = 'PASS';
 else
-    fprintf('MATLAB and Python cross-check: FAIL\n');
+    status = 'FAIL';
 end
+fprintf('MATLAB and Python cross-check: %s\n', status);
+fmcw.logResult('study_crosscheck_python', status, relPower, 'relative', sprintf([ ...
+    'power map difference %.2g of the strongest cell; points MATLAB %d, Python %d, ' ...
+    'only MATLAB %d, only Python %d; largest differences %.2g m, %.2g m/s, %.2g deg'], ...
+    relPower, height(pts), size(pyKey, 1), onlyMatlab, onlyPython, dR, dV, dA));
 
 function s = cleanSettings(raw)
 % The .mat file stores text as char arrays and true/false as numbers; turn them back.

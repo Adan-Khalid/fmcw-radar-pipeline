@@ -14,6 +14,8 @@ hasToolbox = license('test', 'Phased_Array_System_Toolbox') && ...
     ~isempty(which('phased.CFARDetector2D'));
 if ~hasToolbox
     fprintf('Skipped: needs the Phased Array System Toolbox.\n');
+    fmcw.logResult('study_toolbox_crosscheck', 'SKIP', NaN, '', ...
+        'the Phased Array System Toolbox was not installed or not licensed in this run');
 else
     cfg = fmcw.radarConfig();
     file = fullfile(fmcw.repoRoot(), 'data', 'export', 'matlab_crosscheck.mat');
@@ -60,8 +62,13 @@ else
         'same_decision_share', 'threshold_rel_diff', 'pass'}), ...
         fullfile(outDir, 'toolbox_crosscheck.csv'));
     if ok
-        fprintf('MATLAB toolbox CFAR cross-check: PASS\n');
+        status = 'PASS';
     else
-        fprintf('MATLAB toolbox CFAR cross-check: FAIL\n');
+        status = 'FAIL';
     end
+    fprintf('MATLAB toolbox CFAR cross-check: %s\n', status);
+    fmcw.logResult('study_toolbox_crosscheck', status, agree, 'share of cells', sprintf([ ...
+        'CA-CFAR on the %s against phased.CFARDetector2D: same decision in %.4f %% of ' ...
+        '%d cells, largest relative threshold difference %.2g'], source, 100 * agree, ...
+        numel(lin), thrDiff));
 end

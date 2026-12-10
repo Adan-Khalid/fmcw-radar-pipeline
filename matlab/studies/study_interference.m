@@ -15,7 +15,10 @@
 %   Writes reports/matlab/interference_crosscheck.csv and interference_chirp_matlab.png.
 
 root = fmcw.repoRoot();
-D = load(fullfile(root, 'data', 'export', 'interference_crosscheck.mat'));
+file = fullfile(root, 'data', 'export', 'interference_crosscheck.mat');
+assert(isfile(file), 'fmcw:data', ['%s is missing: upload the zip made by ' ...
+    'scripts/make_matlab_bundle.py'], file);
+D = load(file);
 cfg = fmcw.radarConfig();
 rx = fmcw.interferenceReceiver(cfg);
 fprintf('Frame %d of %s, INR %.0f dB\n', D.frame_number, strtrim(char(D.sequence)), D.inr_db);
@@ -138,10 +141,16 @@ exportgraphics(fig, fullfile(outDir, 'interference_chirp_matlab.png'), 'Resoluti
 close(fig);
 
 if all(ok)
-    fprintf('MATLAB and Python interference cross-check: PASS\n');
+    status = 'PASS';
+    detail = 'every step within its limit';
 else
-    fprintf('MATLAB and Python interference cross-check: FAIL\n');
+    status = 'FAIL';
+    detail = ['differ: ' strjoin(names(~logical(ok)), '; ')];
 end
+fprintf('MATLAB and Python interference cross-check: %s\n', status);
+fmcw.logResult('study_interference', status, sum(ok), sprintf('of %d steps', numel(ok)), ...
+    sprintf('frame %d, INR %.0f dB, %d of %d steps agree with Python; %s', ...
+    double(D.frame_number), double(D.inr_db), sum(ok), numel(ok), detail));
 
 function [names, values, ok] = record(names, values, ok, name, value, pass)
 names{end + 1} = name;

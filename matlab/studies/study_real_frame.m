@@ -17,6 +17,8 @@ outDir = fullfile(root, 'reports', 'matlab');
 if ~isfolder(outDir)
     mkdir(outDir);
 end
+assert(isfile(frameFile) && isfile(labelFile), 'fmcw:data', ['%s or its label file is ' ...
+    'missing: upload the zip made by scripts/make_matlab_bundle.py'], frameFile);
 
 cfg = fmcw.radarConfig();
 s = fmcw.pipelineSettings();
@@ -84,6 +86,15 @@ ylabel('y (m), forward')
 title(sprintf('Recorded frame %d: point cloud and labelled objects', frameNo))
 exportgraphics(fig2, fullfile(outDir, 'real_point_cloud.png'), 'Resolution', 150);
 fprintf('Saved the two figures to %s\n', outDir);
+if height(pts) > 0
+    realStatus = 'PASS';
+else
+    realStatus = 'FAIL';
+end
+fmcw.logResult('study_real_frame', realStatus, height(pts), 'points', sprintf([ ...
+    'frame %d of 2019_04_30_mlms000, settings %s: %d points, %d labelled objects, ' ...
+    'figures saved; the points are compared with Python by import_matlab_results.py'], ...
+    frameNo, s.name, height(pts), height(labels)));
 
 function name = className(code)
 switch code
