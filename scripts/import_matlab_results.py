@@ -351,6 +351,14 @@ def check_files(res: Path, c: Checks) -> None:
         c.add("MATLAB version recorded", False, detail="environment.csv missing")
 
 
+def file_sha256(path: Path) -> str:
+    """The same checksum as make_matlab_bundle.py: text files with LF line ends."""
+    data = path.read_bytes()
+    if path.suffix.lower() in {".m", ".md", ".yaml", ".csv", ".json", ".txt"}:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
 def check_manifest(res: Path, c: Checks) -> None:
     f = res / "bundle_manifest.json"
     if not f.is_file():
@@ -366,7 +374,7 @@ def check_manifest(res: Path, c: Checks) -> None:
         if not rel.startswith(("matlab/", "configs/")):
             continue
         p = REPO_ROOT / rel
-        if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest() != meta["sha256"]:
+        if not p.is_file() or file_sha256(p) != meta["sha256"]:
             changed.append(rel)
     c.add(
         "run used the code in the repository",

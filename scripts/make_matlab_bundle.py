@@ -37,14 +37,15 @@ REQUIRED_EXPORTS = ("matlab_crosscheck.mat", "interference_crosscheck.mat")
 REAL_FRAME = ("2019_04_30_mlms000", "000100")
 SKIP_CONFIGS = {"paths.yaml", "paths.local.yaml"}  # local folders, not needed by MATLAB
 SKIP_SUFFIXES = {".asv", ".zip"}
+TEXT_SUFFIXES = {".m", ".md", ".yaml", ".csv", ".json", ".txt"}
 
 
 def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    """SHA-256 of a file; text files with LF line ends, so a CRLF checkout matches too."""
+    data = path.read_bytes()
+    if path.suffix.lower() in TEXT_SUFFIXES:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def git_commit(root: Path) -> str:

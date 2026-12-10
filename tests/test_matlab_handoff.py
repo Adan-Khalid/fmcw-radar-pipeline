@@ -275,3 +275,14 @@ def test_import_report_is_written(tmp_path, monkeypatch):
     assert any(
         r["check"] == "real-frame points against Python" and r["status"] == "SKIP" for r in rows
     )
+
+
+def test_checksums_ignore_line_endings_of_text_files(tmp_path):
+    lf, crlf = tmp_path / "a.m", tmp_path / "b.m"
+    lf.write_bytes(b"x = 1;\nend\n")
+    crlf.write_bytes(b"x = 1;\r\nend\r\n")
+    assert bundle.sha256(lf) == bundle.sha256(crlf) == imr.file_sha256(crlf)
+    mat_lf, mat_crlf = tmp_path / "a.mat", tmp_path / "b.mat"
+    mat_lf.write_bytes(b"\x00\n")
+    mat_crlf.write_bytes(b"\x00\r\n")
+    assert bundle.sha256(mat_lf) != bundle.sha256(mat_crlf)
