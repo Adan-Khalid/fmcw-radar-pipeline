@@ -273,6 +273,24 @@ def build_html() -> str:
     code { font-size: 8.5pt; }
     .refs li { font-size: 8.5pt; }
     """
+    # MATLAB wording follows reports/matlab/: only a checked run changes it.
+    if N["matlab_ran"] == "yes":
+        matlab_chain = (
+            f"(<code>matlab/+fmcw</code>, run in MATLAB Online {N['matlab_version']}; on the "
+            f"cross-check frame it finds the same {N['matlab_points']} points as Python, "
+            "<code>reports/matlab/</code>)"
+        )
+        matlab_limit = (
+            f"<li>The MATLAB version was run once ({N['matlab_version']}) and checked "
+            "against Python on exported frames; every number here comes from the Python "
+            "code.</li>"
+        )
+    else:
+        matlab_chain = "(<code>matlab/+fmcw</code>, not yet run)"
+        matlab_limit = (
+            "<li>The MATLAB version has not been run yet; every number here comes from the "
+            "Python code.</li>"
+        )
     return f"""<!doctype html><html><head><meta charset="utf-8">
 <title>{TITLE}: design report</title><style>{css}</style></head><body>
 <h1>{TITLE}</h1>
@@ -335,7 +353,7 @@ non-coherent integration case); peak grouping (one point per local maximum); par
 refinement of range and speed; a zero-padded angle FFT per detection; and the range shift
 caused by the target's own Doppler frequency removed. The same chain is written in Python
 (<code>src/fmcwpipe</code>, used for every number here) and in MATLAB
-(<code>matlab/+fmcw</code>, not yet run).</p>
+{matlab_chain}.</p>
 {fig(REPORTS / "figures" / "pipeline_stages.png", "One held-out frame through every stage.")}
 
 <h2>4. Checks against simulated truth</h2>
@@ -557,7 +575,7 @@ speed.</li>
 publish) and added to recorded frames; no recording with real interfering radars was used, and
 the other radars' settings span chosen ranges, not a survey of radars on the road. Its score is
 agreement with the clean frame, not with the labels.</li>
-<li>The MATLAB version has not been run yet; every number here comes from the Python code.</li>
+{matlab_limit}
 <li>Daytime recordings from one campus in 2019, from a parked radar; no hardware of my own.</li>
 </ul>
 

@@ -270,7 +270,7 @@ PY="uv run python" bash scripts/reproduce_reports.sh   # on Windows, run it in G
 | Interference figures | `interference_figures.py`, `interference_results_figure.py` | `reports/figures/interference_*.png` |
 | Figures, demo, report | `make_figures.py`, `make_demo.py`, `make_report.py` | `reports/figures/`, `assets/`, `docs/report.pdf` |
 
-**MATLAB.** The same chain is in [matlab/](matlab/) (base MATLAB with the Signal Processing and Statistics toolboxes): functions in `+fmcw`, studies, unit tests and a cross-check against the Python results (`scripts/export_for_matlab.py` writes the frame it uses). The interference model, both detectors and the four repairs are there too, with their own study and cross-check (`scripts/export_interference_for_matlab.py`). It has not been run yet; every number above comes from the Python code. Running it: [matlab/README.md](matlab/README.md).
+**MATLAB.** The same chain is in [matlab/](matlab/), in base MATLAB (no toolbox needed; one optional study compares the CFAR with the Phased Array System Toolbox detector when that toolbox is there): functions in `+fmcw`, studies, unit tests and a cross-check against the Python results (`scripts/export_for_matlab.py` writes the frame it uses). The interference model, both detectors and the four repairs are there too, with their own study and cross-check (`scripts/export_interference_for_matlab.py`). It has not been run yet; every number above comes from the Python code. Running it: [matlab/README.md](matlab/README.md).
 
 ## Data
 
@@ -295,7 +295,7 @@ Next steps: resolve speed wrap-around with a second chirp setting, measure and c
 | Tool | Where |
 | --- | --- |
 | Python, NumPy, SciPy | the chain: [src/fmcwpipe](src/fmcwpipe) |
-| MATLAB (Signal Processing, Statistics) | the same chain, studies and tests, not yet run: [matlab/](matlab/) |
+| MATLAB | the same chain, studies and tests in base MATLAB, not yet run: [matlab/](matlab/) |
 | pytest | tests on simulated frames, CFAR theory and label handling: [tests/](tests/) |
 | ruff, GitHub Actions | lint and tests on every push: [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 | uv | locked environment: [pyproject.toml](pyproject.toml), [uv.lock](uv.lock) |

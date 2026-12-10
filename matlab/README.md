@@ -1,15 +1,16 @@
 # MATLAB code
 
-The same signal chain as the Python package `src/fmcwpipe`, written from the equations in base MATLAB with the Signal Processing Toolbox (windows) and the Statistics and Machine Learning Toolbox (the OS-CFAR threshold). Function names mirror the Python ones in camelCase, with the same steps, inputs, outputs and array order. It has not been run yet: all numbers in this repository come from the Python code.
+The same signal chain as the Python package `src/fmcwpipe`, written from the equations in base MATLAB. No toolbox is needed: the windows and the OS-CFAR threshold are written out (`windowFor`, `osPfa`), and the one study that compares with the Phased Array System Toolbox CFAR is skipped, with the reason recorded, when that toolbox is not there. Function names mirror the Python ones in camelCase, with the same steps, inputs, outputs and array order. It has not been run yet: all numbers in this repository come from the Python code.
 
 ## Layout
 
 | Folder or file | What it holds |
 | --- | --- |
 | `+fmcw/` | Reusable functions, called as `fmcw.<name>(...)` |
-| `studies/` | One script per study; each prints its numbers and saves figures to `reports/matlab/` |
+| `studies/` | One script per study; each prints its numbers, saves figures and tables to `reports/matlab/` and records PASS, FAIL or SKIP |
 | `tests/TestFmcwChain.m` | `matlab.unittest` tests on simulated frames (the same checks as the Python tests) |
-| `run_all.m` | Runs the tests and every study in order |
+| `tests/TestInterference.m` | tests of the interference model, the burst detectors and the repairs |
+| `run_all.m` | Runs the tests and every study, logs everything and packs the results into one zip |
 
 ### Functions in `+fmcw`
 
@@ -25,6 +26,7 @@ The same signal chain as the Python package `src/fmcwpipe`, written from the equ
 | Whole frame | `processFrame` | `pipeline.process_frame` |
 | Interference from other radars | `interferenceReceiver`, `interferenceCrossings`, `interferenceBurst`, `unitInterference`, `injectInterference`, `noisePowerEstimate` | `interference.py` |
 | Finding and repairing bursts | `detectBursts`, `mitigateZero`, `mitigateTaper`, `mitigateLinear`, `burgAr`, `mitigateAR` | `mitigation.py` |
+| Recording results | `logResult` (one row of `reports/matlab/summary.csv`) | |
 
 ### Studies
 
@@ -44,11 +46,35 @@ The same signal chain as the Python package `src/fmcwpipe`, written from the equ
 - Indices are 1-based. Range bin b is at (b - 1) x 0.223 m. After `fftshift`, Doppler bin d has (d - 1 - floor(N/2)) / N cycles per loop. Python bins are these minus 1.
 - Settings use the same field names and the same files as the Python code (`configs/pipeline_*.yaml`, read by `fmcw.readSettings`).
 
+## What a run writes
+
+Besides each study's tables and figures, `run_all` writes to `reports/matlab/`:
+
+| File | What it holds |
+| --- | --- |
+| `run_log.txt` | Everything the run printed, starting with the MATLAB version and the list of installed products (`ver`) |
+| `summary.csv` | One row per test and per study: `name`, `status` (PASS, FAIL or SKIP), `key_number`, `unit`, `reason` |
+| `environment.csv` | The MATLAB release and every installed product with its version |
+| `bundle_manifest.json` | The commit and file checksums of the uploaded bundle, so the results can be matched to the code |
+
+At the end it packs `reports/matlab/` into `matlab_results.zip` next to the `matlab` folder. A study that fails is recorded as FAIL with its error message, and the others still run.
+
 ## Running in MATLAB Online
 
-1. On your computer: `uv run python scripts/export_for_matlab.py` and `uv run python scripts/export_interference_for_matlab.py` (both need the recording 2019_04_30_mlms000). These write `data/export/` with `matlab_crosscheck.mat` (one recorded frame, the settings and the Python results), `interference_crosscheck.mat` and a copy of that frame and its label file.
-2. In MATLAB Drive, make one folder (for example `fmcw-radar-pipeline`) and upload into it, keeping the folder names: `matlab/`, `configs/`, `data/export/` and `reports/limits/`.
-3. In MATLAB Online, open `fmcw-radar-pipeline/matlab` and run `run_all`.
-4. Download `fmcw-radar-pipeline/reports/matlab/` into the repository's `reports/matlab/` and keep the printed output. Screenshots of the MATLAB window, if you take any, go in `assets/matlab/`.
+1. On your computer, once: `uv run python scripts/export_for_matlab.py` and `uv run python scripts/export_interference_for_matlab.py` (both need the recording 2019_04_30_mlms000). They write `data/export/` with `matlab_crosscheck.mat` (one recorded frame, the settings and the Python results), `interference_crosscheck.mat` and a copy of that frame and its label file.
+2. `uv run python scripts/make_matlab_bundle.py` packs `matlab/`, `configs/`, `data/export/` and `reports/limits/` into one file, `data/export/fmcw_matlab_bundle.zip`, keeping the folder names.
+3. Upload that zip to MATLAB Drive, then in the MATLAB Online command window:
+
+   ```matlab
+   unzip('fmcw_matlab_bundle.zip'); cd fmcw-radar-pipeline/matlab; run_all
+   ```
+
+4. Download `fmcw-radar-pipeline/matlab_results.zip` and import it on your computer:
+
+   ```bash
+   uv run python scripts/import_matlab_results.py path/to/matlab_results.zip
+   ```
+
+   This unpacks the results into `reports/matlab/`, compares them with the Python numbers and prints PASS or FAIL (details in `reports/matlab/python_comparison.csv`).
 
 To run one piece on its own: `addpath` the `matlab` folder, then call a study by name (for example `study_simulated_frame`) or `runtests('tests')`.

@@ -121,6 +121,90 @@ def load_numbers() -> dict:
     ph = read_csv(REPORTS / "checks" / "tdm_phase.csv")[0]
     n["tdm_phase_offset"] = f"{_f(ph['offset_if_present_rad']):.2f}"
     n.update(interference_numbers())
+    n.update(matlab_numbers())
+    return n
+
+
+MATLAB_ROWS = (
+    ("study_requirements", "Radar limits against the Python values"),
+    ("study_simulated_frame", "Three simulated targets through the chain"),
+    ("study_real_frame", "Recorded frame through the chain"),
+    ("study_crosscheck_python", "Same recorded frame and settings as the Python run"),
+    ("study_interference", "Interference model, detectors and repairs against Python"),
+    ("study_toolbox_crosscheck", "CA-CFAR against the Phased Array System Toolbox detector"),
+)
+
+
+def sci(x) -> str:
+    """Small differences as 3.2 × 10<sup>-7</sup>; zero as 0."""
+    v = _f(x)
+    if v == 0:
+        return "0"
+    mantissa, exponent = f"{v:.1e}".split("e")
+    return f"{mantissa} × 10<sup>{int(exponent)}</sup>"
+
+
+def matlab_numbers() -> dict:
+    """Results of the MATLAB run in reports/matlab/ (matlab/run_all.m), once
+    scripts/import_matlab_results.py has checked them without a failure.
+
+    Until then matlab_ran is "no" and nothing else is returned, so no MATLAB number can
+    reach the README or the report before there is a real run behind it.
+    """
+    res = REPORTS / "matlab"
+    needed = ("python_comparison.csv", "summary.csv", "environment.csv", "crosscheck_python.csv")
+    if not all((res / f).is_file() for f in needed):
+        return {"matlab_ran": "no"}
+    if any(r["status"] == "FAIL" for r in read_csv(res / "python_comparison.csv")):
+        return {"matlab_ran": "no"}
+    summary = read_csv(res / "summary.csv")
+    env = read_csv(res / "environment.csv")
+    n = {"matlab_ran": "yes"}
+    version = env[0]["version"]
+    release = version[version.find("(R") + 1 : version.find(")", version.find("(R"))]
+    n["matlab_version"] = release if release.startswith("R") else version
+
+    tests = [r for r in summary if r["name"].startswith("test ")]
+    n["matlab_tests"] = str(len(tests))
+    n["matlab_tests_passed"] = str(sum(r["status"] == "PASS" for r in tests))
+    by_name = {r["name"]: r for r in summary}
+    studies = [by_name[s] for s, _ in MATLAB_ROWS if s in by_name]
+    n["matlab_studies"] = str(len(studies))
+    n["matlab_studies_passed"] = str(sum(r["status"] == "PASS" for r in studies))
+
+    xc = read_csv(res / "crosscheck_python.csv")[0]
+    n["matlab_points"] = str(int(_f(xc["points_matlab"])))
+    n["matlab_power_diff"] = sci(xc["power_rel_diff"])
+    n["matlab_range_diff"] = sci(xc["range_diff_m"])
+    n["matlab_speed_diff"] = sci(xc["speed_diff_mps"])
+    n["matlab_angle_diff"] = sci(xc["angle_diff_deg"])
+
+    rows = [
+        "| Check | Result | Key number |",
+        "| --- | --- | --- |",
+        f"| Unit tests ([matlab/tests](matlab/tests)) | {n['matlab_tests_passed']} of "
+        f"{n['matlab_tests']} pass | |",
+    ]
+    for name, words in MATLAB_ROWS:
+        r = by_name.get(name)
+        if r is None:
+            continue
+        if r["status"] == "SKIP":
+            key = r["reason"]
+        elif name == "study_requirements":
+            key = f"largest relative difference {sci(r['key_number'])}"
+        elif name == "study_simulated_frame":
+            key = f"largest range error {_f(r['key_number']):.3g} m"
+        elif name == "study_real_frame":
+            key = f"{int(_f(r['key_number']))} points"
+        elif name == "study_crosscheck_python":
+            key = f"power map difference {sci(r['key_number'])} of the strongest cell"
+        elif name == "study_interference":
+            key = f"{int(_f(r['key_number']))} {r['unit']} agree"
+        else:
+            key = f"same decision in {100 * _f(r['key_number']):.4g} % of cells"
+        rows.append(f"| {words} | {r['status']} | {key} |")
+    n["matlab_table"] = "\n".join(rows)
     return n
 
 
