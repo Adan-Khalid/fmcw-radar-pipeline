@@ -66,6 +66,45 @@ classdef TestFmcwChain < matlab.unittest.TestCase
             end
         end
 
+        function windowsMatchScipy(tc)
+            % Periodic windows of length 8 from scipy.signal.windows (sym=False), the
+            % values the Python code uses; fmcw.windowFor needs no toolbox.
+            ref = {
+                'hann', [0 0.146446609406726 0.5 0.853553390593274 1 0.853553390593274 ...
+                    0.5 0.146446609406726]
+                'hamming', [0.08 0.214730880654188 0.54 0.865269119345812 1 ...
+                    0.865269119345812 0.54 0.214730880654188]
+                'blackman', [0 0.0664466094067262 0.34 0.773553390593274 1 ...
+                    0.773553390593274 0.34 0.0664466094067262]
+                'chebyshev60', [0.0518685635943241 0.227123933623323 0.53791720156009 ...
+                    0.860484437394919 1 0.860484437394919 0.53791720156009 0.227123933623323]
+                'taylor35', [0.199088889484809 0.409663432041718 0.688149350975108 ...
+                    0.911886157481651 1 0.911886157481651 0.688149350975108 0.409663432041718]
+                };
+            for i = 1:size(ref, 1)
+                tc.verifyEqual(fmcw.windowFor(ref{i, 1}, 8), ref{i, 2}(:), 'AbsTol', 1e-12, ...
+                    ref{i, 1});
+            end
+        end
+
+        function osThresholdMatchesMonteCarlo(tc)
+            % fmcw.osAlpha (base MATLAB: betaln and gammaincinv) against a simulation:
+            % 40 training cells, rank 30, sum of 8 channels, design Pfa 1e-2.
+            rng(7);
+            nTrain = 40;
+            kRank = 30;
+            alpha = fmcw.osAlpha(nTrain, kRank, 1e-2, 8);
+            trials = 2e5;
+            noise = zeros(nTrain + 1, trials);
+            for ch = 1:8
+                noise = noise - log(rand(nTrain + 1, trials));   % Gamma(8): sum of 8 Exp(1)
+            end
+            sorted = sort(noise(1:nTrain, :), 1);
+            pfa = mean(noise(end, :) > alpha * sorted(kRank, :));
+            % about 2,000 false alarms expected, so 10 % is more than 4 standard deviations
+            tc.verifyEqual(pfa, 1e-2, 'RelTol', 0.1);
+        end
+
         function virtualArrayOrder(tc)
             x = zeros(1, 1, 4, 2);
             x(1, 1, :, 1) = 0:3;     % TX1 with RX1..RX4

@@ -29,7 +29,8 @@ ring(a - guard(1) + 1:a + guard(1) + 1, b - guard(2) + 1:b + guard(2) + 1) = fal
 n = nnz(ring);
 kRank = max(1, min(n, round(rankFraction * n)));
 alpha = fmcw.osAlpha(n, kRank, pfa, nChannels);
-toMean = nChannels / gaminv(kRank / (n + 1), nChannels);   % Beta mean = kRank / (n + 1)
+% Beta mean = kRank / (n + 1); gammaincinv(p, K) is the Gamma(K) inverse (gaminv) in base MATLAB
+toMean = nChannels / gammaincinv(kRank / (n + 1), nChannels);
 
 if isempty(candidates)
     candidates = true(nR, nD);
