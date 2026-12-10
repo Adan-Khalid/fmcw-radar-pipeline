@@ -198,10 +198,9 @@ def _results(fail_study: str | None = None, toolbox: str = "SKIP") -> dict[str, 
             {
                 "commit": "abc1234",
                 "files": {
+                    # the bundle's checksum, which is the same for LF and CRLF checkouts
                     "matlab/run_all.m": {
-                        "sha256": hashlib.sha256(
-                            (REPO_ROOT / "matlab" / "run_all.m").read_bytes()
-                        ).hexdigest()
+                        "sha256": bundle.sha256(REPO_ROOT / "matlab" / "run_all.m")
                     }
                 },
             }
