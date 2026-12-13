@@ -4,6 +4,7 @@ import csv
 import hashlib
 import importlib.util
 import json
+import sys
 import zipfile
 from pathlib import Path
 
@@ -191,7 +192,22 @@ def _results(fail_study: str | None = None, toolbox: str = "SKIP") -> dict[str, 
             ]
         ),
         "environment.csv": _csv(
-            [{"product": "MATLAB (full version)", "version": "25.2.0.1 (R2025b)", "release": ""}]
+            [
+                {
+                    "product": "MATLAB",
+                    "version": "25.2.0.1 (R2025b)",
+                    "release": "R2025b",
+                    "available": "yes",
+                    "used_by": "every test and study",
+                },
+                {
+                    "product": "Phased Array System Toolbox",
+                    "version": "",
+                    "release": "",
+                    "available": "no",
+                    "used_by": "study_toolbox_crosscheck (records SKIP without it)",
+                },
+            ]
         ),
         "run_log.txt": "FMCW radar pipeline, MATLAB run\n",
         "bundle_manifest.json": json.dumps(
@@ -274,6 +290,59 @@ def test_import_report_is_written(tmp_path, monkeypatch):
     assert any(
         r["check"] == "real-frame points against Python" and r["status"] == "SKIP" for r in rows
     )
+
+
+VER_OUTPUT = (
+    "MATLAB Version: 25.2.0.1 (R2025b)\n"
+    "MATLAB License Number: 1234567\n"
+    "Operating System: Some OS 1.0\n"
+    "MATLAB                         Version 25.2        (R2025b)\n"
+    "Simulink                       Version 25.2        (R2025b)\n"
+)
+
+
+def test_import_refuses_licence_details_before_unpacking(tmp_path, monkeypatch):
+    files = _results()
+    files["run_log.txt"] = "FMCW radar pipeline, MATLAB run\n" + VER_OUTPUT
+    rows = [
+        {"product": name, "version": "25.2", "release": "R2025b", "available": "yes", "used_by": ""}
+        for name in ("MATLAB", "Simulink", "Some Other Toolbox")
+    ]
+    files["environment.csv"] = _csv(rows)
+    zip_path = _zip(tmp_path / "r.zip", files)
+    dest = tmp_path / "res"
+    with pytest.raises(imr.PrivateDetails) as err:
+        imr.unpack(zip_path, dest)
+    found = err.value.problems
+    assert "run_log.txt: licence number" in found
+    assert "run_log.txt: operating system or Java line of ver" in found
+    assert "run_log.txt: list of installed products (output of ver)" in found
+    assert any(p.startswith("environment.csv: 2 products besides MATLAB") for p in found)
+    assert not any("1234567" in p for p in found)  # the number itself is never repeated
+    assert not dest.exists()
+
+    # The command line refuses the zip and leaves reports/matlab/ untouched.
+    monkeypatch.setattr(imr, "RESULTS", tmp_path / "reports" / "matlab")
+    monkeypatch.setattr(sys, "argv", ["import_matlab_results.py", str(zip_path)])
+    assert imr.main() == 1
+    assert not (tmp_path / "reports" / "matlab").exists()
+
+
+def test_import_flags_licence_server_and_home_folders_on_disk(tmp_path, monkeypatch):
+    monkeypatch.setattr(imr, "python_points", lambda: PY_POINTS)
+    dest = tmp_path / "res"
+    imr.unpack(_zip(tmp_path / "r.zip", _results()), dest)
+    with (dest / "summary.csv").open("a", encoding="utf-8") as f:
+        f.write(
+            'note,SKIP,,,"checkout failed for 27000@licence-host.example, see /home/someone/x"\n'
+        )
+    problems = imr.private_details({"summary.csv": (dest / "summary.csv").read_bytes()})
+    assert problems == [
+        "summary.csv: licence file or licence server",
+        "summary.csv: home-folder path",
+    ]
+    failed = {r["check"] for r in imr.run_checks(dest).failed}
+    assert "no licence or private details" in failed
 
 
 def test_checksums_ignore_line_endings_of_text_files(tmp_path):

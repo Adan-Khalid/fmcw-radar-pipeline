@@ -10,6 +10,8 @@ This script
      settings), the simulated targets and the interference steps,
   4. checks that the run used the code that is in the repository now (bundle_manifest.json),
   5. writes reports/matlab/python_comparison.csv and prints PASS or FAIL.
+Before anything is written it refuses a zip whose text files hold licence details, the
+list of installed products or a home-folder path, because reports/matlab/ is published.
 
 Usage: python scripts/import_matlab_results.py [path/to/matlab_results.zip]
        python scripts/import_matlab_results.py --check-only   (reports/matlab/ as it is)
@@ -21,8 +23,10 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import json
 import math
+import re
 import sys
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -50,6 +54,31 @@ LIMITS_REL = 1e-5
 POINT_TOL = {"range_m": 1e-3, "speed_mps": 1e-3, "azimuth_deg": 0.05}
 SIM_TOL = {"range": 0.05, "speed": 0.02, "angle": 1.5}
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+TEXT_SUFFIXES = {".csv", ".txt", ".json"}
+# environment.csv may name MATLAB and the two toolboxes a study can use, nothing else.
+ENV_PRODUCTS = {"MATLAB", "Phased Array System Toolbox", "Signal Processing Toolbox"}
+# Details that must not reach a public repository. Only the kind is ever printed, never
+# the matching text (it could be the licence number itself).
+PRIVATE_PATTERNS = (
+    ("licence number", re.compile(r"licen[cs]e\s*(?:number|no\b)", re.I)),
+    (
+        "licence file or licence server",
+        re.compile(
+            r"licen[cs]e\s*(?:path|file|server|manager)|\.lic\b|LM_LICENSE_FILE"
+            r"|\b\d{3,5}@[A-Za-z][\w.-]*",
+            re.I,
+        ),
+    ),
+    (
+        "operating system or Java line of ver",
+        re.compile(r"^\s*(?:Operating System|Java Version)\s*:", re.I | re.M),
+    ),
+    (
+        "home-folder path",
+        re.compile(r"[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s\"',;]+|/(?:home|users)/[^/\s\"',;]+", re.I),
+    ),
+)
+PRODUCT_LINE = re.compile(r"Version\s+\d+(?:\.\d+)*\s+\(R\d{4}[ab]\)")
 
 
 class Checks:
@@ -103,8 +132,41 @@ def find_zip(arg: str | None) -> Path | None:
     return None
 
 
+class PrivateDetails(ValueError):
+    """The results hold details that must not be published; nothing was written."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__("; ".join(problems))
+        self.problems = problems
+
+
+def private_details(files: dict[str, bytes]) -> list[str]:
+    """Licence details, a product list or home folders in the text files, as "file: kind"."""
+    problems = []
+    for name, data in sorted(files.items()):
+        if Path(name).suffix.lower() not in TEXT_SUFFIXES:
+            continue
+        text = data.decode("utf-8", errors="replace").lstrip("\ufeff")
+        problems += [f"{name}: {kind}" for kind, pat in PRIVATE_PATTERNS if pat.search(text)]
+        if len(PRODUCT_LINE.findall(text)) >= 2:
+            problems.append(f"{name}: list of installed products (output of ver)")
+        if name == "environment.csv":
+            rows = list(csv.DictReader(io.StringIO(text)))
+            extra = [r for r in rows if r.get("product", "") not in ENV_PRODUCTS]
+            if extra:
+                problems.append(
+                    f"environment.csv: {len(extra)} products besides MATLAB and the two "
+                    "optional toolboxes"
+                )
+    return problems
+
+
 def unpack(zip_path: Path, dest: Path) -> list[str]:
-    """Replace dest's result files with the zip's reports/matlab/ files. Returns the names."""
+    """Replace dest's result files with the zip's reports/matlab/ files. Returns the names.
+
+    Raises PrivateDetails, before writing anything, when a text file holds licence details,
+    the product list or a home-folder path.
+    """
     with zipfile.ZipFile(zip_path) as z:
         members = []
         for info in z.infolist():
@@ -119,12 +181,16 @@ def unpack(zip_path: Path, dest: Path) -> list[str]:
             members.append((info, name_parts[0]))
         if not members:
             raise ValueError(f"{zip_path} holds no reports/matlab files")
+        data = {name: z.read(info) for info, name in members}
+        problems = private_details(data)
+        if problems:
+            raise PrivateDetails(problems)
         dest.mkdir(parents=True, exist_ok=True)
         for old in dest.iterdir():
             if old.is_file() and old.suffix.lower() in ALLOWED:
                 old.unlink()
-        for info, name in members:
-            (dest / name).write_bytes(z.read(info))
+        for name, content in data.items():
+            (dest / name).write_bytes(content)
     return sorted(name for _, name in members)
 
 
@@ -351,6 +417,23 @@ def check_files(res: Path, c: Checks) -> None:
         c.add("MATLAB version recorded", False, detail="environment.csv missing")
 
 
+def check_private(res: Path, c: Checks) -> None:
+    # python_comparison.csv is this script's own output, which names the problems found.
+    files = {
+        p.name: p.read_bytes()
+        for p in res.glob("*")
+        if p.is_file() and p.name != "python_comparison.csv"
+    }
+    problems = private_details(files)
+    c.add(
+        "no licence or private details",
+        not problems,
+        len(problems),
+        0,
+        "; ".join(problems) or "none found",
+    )
+
+
 def file_sha256(path: Path) -> str:
     """The same checksum as make_matlab_bundle.py: text files with LF line ends."""
     data = path.read_bytes()
@@ -396,6 +479,7 @@ def run_checks(res: Path) -> Checks:
     check_toolbox(res, c)
     check_files(res, c)
     check_manifest(res, c)
+    check_private(res, c)
     return c
 
 
@@ -424,7 +508,20 @@ def main() -> int:
                 "  uv run python scripts/import_matlab_results.py <folder>/matlab_results.zip"
             )
             return 2
-        names = unpack(zip_path, RESULTS)
+        try:
+            names = unpack(zip_path, RESULTS)
+        except PrivateDetails as err:
+            print(
+                f"MATLAB RESULTS: REFUSED. {zip_path.name} holds details that must not go "
+                "into a public repository:"
+            )
+            for problem in err.problems:
+                print(f"  {problem}")
+            print(
+                "Nothing was unpacked. Make a new bundle with scripts/make_matlab_bundle.py, "
+                "run it, import the new zip, and delete this one."
+            )
+            return 1
         print(f"Unpacked {len(names)} files from {zip_path} into {RESULTS}")
 
     print("Checks:")
@@ -438,6 +535,11 @@ def main() -> int:
     if c.failed:
         print("Failed: " + "; ".join(r["check"] for r in c.failed))
         print("The reasons are in reports/matlab/summary.csv and run_log.txt.")
+        if any(r["check"] == "no licence or private details" for r in c.failed):
+            print(
+                "reports/matlab/ holds details that must not be published: delete that "
+                "folder (it is not committed) and import a new run."
+            )
     return 1 if c.failed else 0
 
 
