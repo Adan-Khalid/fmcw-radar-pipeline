@@ -8,7 +8,7 @@ The recordings are about 26 GB unpacked, so the code reads them from wherever th
 
 ## D2. Own implementations, toolbox cross-checks when available
 
-The range, Doppler and angle FFTs and CFAR are written from the equations in Python and in MATLAB, so every step can be explained and tested. A cross-check against the Phased Array System Toolbox CFAR detector (`phased.CFARDetector2D`) is set up in `matlab/studies/study_toolbox_crosscheck.m`; it needs a licence for that toolbox and has not been run yet.
+The range, Doppler and angle FFTs and CFAR are written from the equations in Python and in MATLAB, so every step can be explained and tested. A cross-check against the Phased Array System Toolbox CFAR detector (`phased.CFARDetector2D`) is set up in `matlab/studies/study_toolbox_crosscheck.m`; it is optional and did not run in the R2026b run (`reports/matlab/summary.csv`).
 
 ## D3. What "3D" means here
 

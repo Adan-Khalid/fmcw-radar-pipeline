@@ -1,6 +1,6 @@
 # Requirements and radar design
 
-What the radar has to do, what the recorded chirp settings allow, and whether they meet the need. Every derived value is computed by `scripts/radar_limits.py` (written to `reports/limits/radar_limits.csv`), matches the hand calculation in `docs/LEARNING.md` section 1, and is checked by `tests/test_config_limits.py` (`matlab/studies/study_requirements.m` repeats the calculation in MATLAB; not yet run).
+What the radar has to do, what the recorded chirp settings allow, and whether they meet the need. Every derived value is computed by `scripts/radar_limits.py` (written to `reports/limits/radar_limits.csv`), matches the hand calculation in `docs/LEARNING.md` section 1, and is checked by `tests/test_config_limits.py` (`matlab/studies/study_requirements.m` repeats the calculation in MATLAB; its 16 limits match the Python ones within a relative difference of 3.1e-06, `reports/matlab/summary.csv`).
 
 ## Use
 

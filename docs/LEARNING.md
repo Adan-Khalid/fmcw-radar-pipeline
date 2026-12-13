@@ -220,7 +220,7 @@ For each detection: range and speed are refined with a parabola through the peak
 
 **Code:** `matlab/+fmcw` (one function per file), `matlab/studies`, `matlab/tests/TestFmcwChain.m`, `matlab/run_all.m`.
 
-The MATLAB functions follow the Python ones step by step: same window definitions (periodic windows), same scaling (divide by the window sum), same padding at the map edges (mirror in range, wrap in Doppler), same CFAR threshold factors (closed sum for CA, `integral` over the Beta density for OS), same point refinement. Indices are 1-based, so bin b in MATLAB is bin b − 1 in Python. `study_crosscheck_python.m` runs both on the same recorded frame (`scripts/export_for_matlab.py`) and compares the power map and the points. The MATLAB code has not been run yet, so this comparison is still to be done; every number in the repository comes from Python.
+The MATLAB functions follow the Python ones step by step: same window definitions (periodic windows), same scaling (divide by the window sum), same padding at the map edges (mirror in range, wrap in Doppler), same CFAR threshold factors (closed sum for CA, `integral` over the Beta density for OS), same point refinement. Indices are 1-based, so bin b in MATLAB is bin b − 1 in Python. `study_crosscheck_python.m` runs both on the same recorded frame (`scripts/export_for_matlab.py`) and compares the power map and the points. In the MATLAB run (R2026b) both found the same 88 points on that frame, and the power maps differ by at most 2.1 × 10<sup>-7</sup> of the strongest cell (`reports/matlab/crosscheck_python.csv`); every other number in the repository comes from Python.
 
 ### Questions and short answers
 

@@ -131,7 +131,7 @@ MATLAB_ROWS = (
     ("study_real_frame", "Recorded frame through the chain"),
     ("study_crosscheck_python", "Same recorded frame and settings as the Python run"),
     ("study_interference", "Interference model, detectors and repairs against Python"),
-    ("study_toolbox_crosscheck", "CA-CFAR against the Phased Array System Toolbox detector"),
+    ("study_toolbox_crosscheck", "Optional cross-check of CA-CFAR against a toolbox detector"),
 )
 
 
@@ -190,7 +190,7 @@ def matlab_numbers() -> dict:
         if r is None:
             continue
         if r["status"] == "SKIP":
-            key = "optional cross-check, not run"
+            key = ""
         elif name == "study_requirements":
             key = f"largest relative difference {sci(r['key_number'])}"
         elif name == "study_simulated_frame":

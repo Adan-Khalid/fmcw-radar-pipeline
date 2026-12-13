@@ -9,7 +9,7 @@ How the repository is organised: the stages of the work, where each result comes
 | Requirements | `docs/REQUIREMENTS.md`: chirp settings, derived limits, requirement table with pass or fail, link budget | `tests/test_config_limits.py`, `reports/limits/` |
 | Theory | `docs/LEARNING.md`: beat signal, range and Doppler FFTs, virtual array and angle FFT, TDM motion phase, CFAR thresholds for summed channels | derivations re-checked in code tests |
 | Python chain | `src/fmcwpipe` | 39 tests on simulated frames (`tests/`) |
-| MATLAB chain | `matlab/+fmcw`, `matlab/studies`, `matlab/tests` | written to mirror the Python code; not yet run |
+| MATLAB chain | `matlab/+fmcw`, `matlab/studies`, `matlab/tests` | written to mirror the Python code; run in MATLAB R2026b and checked against Python (`reports/matlab/python_comparison.csv`) |
 | Simulated truth | detection and accuracy against SNR with the Cramer-Rao bound, CFAR false alarms, windows, zero padding, TDM | `scripts/sim_checks.py`, `reports/sim/` |
 | Recordings | conventions checked against labels, design choices on the tuning days, final settings scored once on the held-out days | `scripts/check_conventions.py`, `run_pipeline.py`, `evaluate_real.py`, `reports/real/` |
 | Write-up | README, `docs/report.pdf`, demo animation | every number read from `reports/` |

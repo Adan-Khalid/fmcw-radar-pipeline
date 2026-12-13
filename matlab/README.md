@@ -1,6 +1,6 @@
 # MATLAB code
 
-The same signal chain as the Python package `src/fmcwpipe`, written from the equations in base MATLAB. No toolbox is needed: the windows and the OS-CFAR threshold are written out (`windowFor`, `osPfa`), and the one study that compares with the Phased Array System Toolbox CFAR is skipped, with the reason recorded, when that toolbox is not there. Function names mirror the Python ones in camelCase, with the same steps, inputs, outputs and array order. It has not been run yet: all numbers in this repository come from the Python code.
+The same signal chain as the Python package `src/fmcwpipe`, written from the equations in base MATLAB. No toolbox is needed: the windows and the OS-CFAR threshold are written out (`windowFor`, `osPfa`), and the one study that compares with the Phased Array System Toolbox CFAR is skipped, with the reason recorded, when that toolbox is not there. Function names mirror the Python ones in camelCase, with the same steps, inputs, outputs and array order. It was run in MATLAB R2026b; the results are in `reports/matlab/` (`summary.csv`, one row per test and study) and were checked against Python by `scripts/import_matlab_results.py`. Every other number in the repository comes from the Python code.
 
 ## Layout
 
@@ -68,10 +68,11 @@ These files are meant to be published, so the run never prints licence details o
 3. Upload that zip to MATLAB Drive, then in the MATLAB Online command window:
 
    ```matlab
-   unzip('fmcw_matlab_bundle.zip'); cd fmcw-radar-pipeline/matlab; run_all
+   cd(tempdir); unzip('/MATLAB Drive/fmcw_matlab_bundle.zip'); cd fmcw-radar-pipeline/matlab; run_all; copyfile('../matlab_results.zip', '/MATLAB Drive/')
    ```
 
-4. Download `fmcw-radar-pipeline/matlab_results.zip` and import it on your computer:
+   This unpacks and runs everything in MATLAB Online's local temporary folder (`tempdir`) and copies only the finished `matlab_results.zip` back to MATLAB Drive. Running directly inside MATLAB Drive can give empty files (figures of 0 bytes, `.mat` files that cannot be read), because the Drive folder syncs with a delay. `fmcw.saveFigure` and the import both check for empty files.
+4. Download `matlab_results.zip` from MATLAB Drive and import it on your computer:
 
    ```bash
    uv run python scripts/import_matlab_results.py path/to/matlab_results.zip

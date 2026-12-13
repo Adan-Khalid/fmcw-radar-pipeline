@@ -276,7 +276,7 @@ def build_html() -> str:
     # MATLAB wording follows reports/matlab/: only a checked run changes it.
     if N["matlab_ran"] == "yes":
         matlab_chain = (
-            f"(<code>matlab/+fmcw</code>, run in MATLAB Online {N['matlab_version']}; on the "
+            f"(<code>matlab/+fmcw</code>, run in MATLAB (base) {N['matlab_version']}; on the "
             f"cross-check frame it finds the same {N['matlab_points']} points as Python, "
             "<code>reports/matlab/</code>)"
         )

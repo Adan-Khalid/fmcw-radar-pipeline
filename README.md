@@ -207,6 +207,28 @@ Sources: `reports/interference/test/summary.csv`, `gain_over_none.csv` and `per_
 
 At −20 dB per raw sample, which in the range-Doppler map is −20 + 10·log10(128 × 255) − 3.5 dB window loss ≈ 22 dB (moving road users in the recordings have a median of 20 dB against the cell-averaging noise estimate and 28 dB against the ordered-statistic one), the pipeline's own RMS error is 4.8 mm in range, 1.19 mm/s in speed and 0.21° in angle. At high SNR the range error levels off at about 2.6 mm, about 1 % of a range bin, for moving and stationary targets alike, so this floor comes from the peak fit itself: a parabola through three points of a Hann main lobe in dB is close to its shape, but not exact. These simulations leave out the second transmitter's motion phase, as the comparison with the labels suggests; the angle check with that phase is in `reports/sim/tdm_correction.csv`. Other checks (windows, zero padding, CFAR false alarms) are in `reports/sim/`.
 
+### Checked in MATLAB
+
+The whole chain is written a second time in MATLAB ([matlab/](matlab/), base MATLAB only), from the same equations and settings files. It was run in MATLAB (base) R2026b on the exported frames, and `scripts/import_matlab_results.py` compared every result with the Python one. On the same recorded frame and settings, MATLAB finds the same 88 points as Python. The power maps differ by at most 2.1 × 10<sup>-7</sup> of the strongest cell. The points differ by at most 9.5 × 10<sup>-7</sup> m in range, 2.5 × 10<sup>-7</sup> m/s in speed and 2.6 × 10<sup>-5</sup>° in angle. The optional cross-check against a toolbox CFAR detector did not run.
+
+<p align="center">
+  <img src="reports/matlab/real_range_doppler.png" alt="Range-Doppler map of recorded frame 100 computed by the MATLAB code, power in dB over range and radial speed, with the CFAR detections marked as red crosses along the zero-speed line and at the moving car near 11 m" width="440">
+  <img src="reports/matlab/real_point_cloud.png" alt="Bird's-eye view of the same frame drawn by the MATLAB code: radar points coloured by radial speed, the labelled pedestrian, cyclist and car as boxes, and the radar at the origin" width="380">
+</p>
+<p align="center"><em>The recorded frame of the cross-check, processed and drawn in MATLAB: range-Doppler map with CFAR detections (left) and the point cloud with the labelled road users (right).</em></p>
+
+| Check | Result | Key number |
+| --- | --- | --- |
+| Unit tests ([matlab/tests](matlab/tests)) | 22 of 22 pass | |
+| Radar limits against the Python values | PASS | largest relative difference 3.1 × 10<sup>-6</sup> |
+| Three simulated targets through the chain | PASS | largest range error 0.0026 m |
+| Recorded frame through the chain | PASS | 88 points |
+| Same recorded frame and settings as the Python run | PASS | power map difference 2.1 × 10<sup>-7</sup> of the strongest cell |
+| Interference model, detectors and repairs against Python | PASS | 9 of 9 steps agree |
+| Optional cross-check of CA-CFAR against a toolbox detector | not run |  |
+
+Everything the MATLAB run wrote is in [reports/matlab/](reports/matlab/): `summary.csv` (one row per test and study), `run_log.txt` (the full output, starting with the MATLAB version), the figures, and `python_comparison.csv` (the checks against Python).
+
 ## Quickstart
 
 Needs Python 3.11 or newer and [uv](https://docs.astral.sh/uv/).
@@ -270,7 +292,7 @@ PY="uv run python" bash scripts/reproduce_reports.sh   # on Windows, run it in G
 | Interference figures | `interference_figures.py`, `interference_results_figure.py` | `reports/figures/interference_*.png` |
 | Figures, demo, report | `make_figures.py`, `make_demo.py`, `make_report.py` | `reports/figures/`, `assets/`, `docs/report.pdf` |
 
-**MATLAB.** The same chain is in [matlab/](matlab/), in base MATLAB (no toolbox needed; one optional study compares the CFAR with the Phased Array System Toolbox detector when that toolbox is there): functions in `+fmcw`, studies, unit tests and a cross-check against the Python results (`scripts/export_for_matlab.py` writes the frame it uses). The interference model, both detectors and the four repairs are there too, with their own study and cross-check (`scripts/export_interference_for_matlab.py`). It has not been run yet; every number above comes from the Python code. Running it: [matlab/README.md](matlab/README.md).
+**MATLAB.** The same chain is in [matlab/](matlab/), in base MATLAB: functions in `+fmcw`, studies, unit tests and cross-checks against the Python results, including the interference model, both detectors and the four repairs. Its results are under [Checked in MATLAB](#checked-in-matlab). To run it again: `scripts/make_matlab_bundle.py` packs the code, settings and exported frames into one zip for MATLAB Online, and `scripts/import_matlab_results.py` checks what comes back ([matlab/README.md](matlab/README.md)).
 
 ## Data
 
@@ -295,7 +317,7 @@ Next steps: resolve speed wrap-around with a second chirp setting, measure and c
 | Tool | Where |
 | --- | --- |
 | Python, NumPy, SciPy | the chain: [src/fmcwpipe](src/fmcwpipe) |
-| MATLAB | the same chain, studies and tests in base MATLAB, not yet run: [matlab/](matlab/) |
+| MATLAB | the same chain, studies and tests in MATLAB (base), run in MATLAB R2026b: [matlab/](matlab/), results in [reports/matlab/summary.csv](reports/matlab/summary.csv) |
 | pytest | tests on simulated frames, CFAR theory and label handling: [tests/](tests/) |
 | ruff, GitHub Actions | lint and tests on every push: [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 | uv | locked environment: [pyproject.toml](pyproject.toml), [uv.lock](uv.lock) |
