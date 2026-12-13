@@ -1,6 +1,6 @@
 """Figures for the README and the report, from the recordings and the reports/ files.
 
-Writes to reports/figures/ (hero and social preview to assets/):
+Writes to reports/figures/ (the hero picture to assets/):
   pipeline_stages.png  one frame through every stage
   assets/hero.png      camera, range-Doppler map and point cloud with labels
   comparison.png       design choices on the tuning days
@@ -169,36 +169,6 @@ def fig_hero(plt, cfg, s, seq, frame):
     )
     for out in (REPO_ROOT / "assets" / "hero.png",):
         fig.savefig(out)
-    plt.close(fig)
-
-
-def fig_social(plt, cfg, s, seq, frame):
-    """1280 x 640 social preview: title on the left, range-Doppler map and point cloud."""
-    fr = load_frame(sequence_dir(seq) / "radar_raw_frame" / f"{frame:06d}.mat")
-    res = process_frame(fr, cfg, s, frame)
-    labels = load_labels(label_path(sequence_dir(seq), frame))
-    fig = plt.figure(figsize=(12.8, 6.4), dpi=100)
-    title = [  # the full project title, over four lines so it fits the left column
-        "FMCW Radar Pipeline",
-        "from Raw ADC to 3D Point Cloud,",
-        "Evaluated on Measured",
-        "Automotive Data",
-    ]
-    fig.text(0.04, 0.90, "\n".join(title), fontsize=19, weight="bold", va="top", linespacing=1.3)
-    lines = [
-        "77 GHz TI AWR1843, 2 TX x 4 RX",
-        "range, Doppler, angle, CFAR",
-        "checked against simulated truth",
-        "and labelled road users",
-    ]
-    fig.text(0.04, 0.47, "\n".join(lines), fontsize=14, va="top", linespacing=1.5, color="#333333")
-    fig.text(0.04, 0.10, "Python and MATLAB", fontsize=13, color="#1f5fa8", weight="bold")
-    ax1 = fig.add_axes([0.47, 0.12, 0.21, 0.76])
-    ax2 = fig.add_axes([0.73, 0.12, 0.25, 0.76])
-    rd_map(ax1, res.power, cfg, res.points)
-    birdseye(ax2, res.points, labels, cfg, "Points and labelled objects")
-    with plt.rc_context({"savefig.bbox": "standard"}):  # keep exactly 1280 x 640
-        fig.savefig(REPO_ROOT / "assets" / "social-preview.png", dpi=100)
     plt.close(fig)
 
 
@@ -464,19 +434,15 @@ def main():
     FIG.mkdir(parents=True, exist_ok=True)
     cfg = load_config()
     s = load_settings(settings_path(args.settings))
-    want = set(
-        args.only or ["hero", "stages", "social", "comparison", "tdm", "operating", "errors", "snr"]
-    )
+    want = set(args.only or ["hero", "stages", "comparison", "tdm", "operating", "errors", "snr"])
     seq, frame = args.sequence, args.frame
-    if frame is not None and frame < 0 and want & {"hero", "stages", "social"}:
+    if frame is not None and frame < 0 and want & {"hero", "stages"}:
         seq, frame = pick_frame(load_rows("test", args.settings))
         print("picked", seq, frame)
     if "hero" in want:
         fig_hero(plt, cfg, s, seq, frame)
     if "stages" in want:
         fig_stages(plt, cfg, s, seq, frame)
-    if "social" in want:
-        fig_social(plt, cfg, s, seq, frame)
     if "comparison" in want:
         with open(REPO_ROOT / "configs" / "comparison_labels.yaml", encoding="utf-8") as fh:
             labels = yaml.safe_load(fh)
