@@ -1,6 +1,6 @@
 [project]
 name = "fmcw-radar-pipeline"
-version = "0.1.0"
+version = "1.0.0"
 description = "FMCW Radar Pipeline from Raw ADC to 3D Point Cloud, Evaluated on Measured Automotive Data"
 readme = "README.md"
 license = { text = "MIT" }

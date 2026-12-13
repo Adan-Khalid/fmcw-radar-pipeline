@@ -8,4 +8,4 @@ The modules are listed in docs/PROJECT_PLAN.md ("Package layout") and are
 added one at a time, each with tests.
 """
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
