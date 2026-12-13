@@ -37,9 +37,8 @@ end
 logFile = fullfile(outDir, 'run_log.txt');
 diary(logFile);
 diaryGuard = onCleanup(@() diary('off'));
-oldVisible = get(groot, 'defaultFigureVisible');
-set(groot, 'defaultFigureVisible', 'off');   % figures are saved to files, not shown
-visibleGuard = onCleanup(@() set(groot, 'defaultFigureVisible', oldVisible));
+% Figures are not hidden: in MATLAB Online hidden figures were saved as empty files.
+% Each study saves its figures with fmcw.saveFigure, which checks the file size.
 runStart = tic;
 
 fprintf('FMCW radar pipeline, MATLAB run, %s\n', char(datetime('now', ...

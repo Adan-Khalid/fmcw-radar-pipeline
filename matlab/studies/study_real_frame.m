@@ -58,7 +58,7 @@ hold off
 xlabel('Radial speed (m/s), positive = moving away')
 ylabel('Range (m)')
 title(sprintf('Recorded frame %d: range-Doppler map and CFAR detections', frameNo))
-exportgraphics(fig1, fullfile(outDir, 'real_range_doppler.png'), 'Resolution', 150);
+fmcw.saveFigure(fig1, fullfile(outDir, 'real_range_doppler.png'));
 
 % Bird's-eye point cloud with the labelled boxes (box orientation is not labelled,
 % so they are drawn axis-aligned)
@@ -84,8 +84,7 @@ grid on
 xlabel('x (m), lateral')
 ylabel('y (m), forward')
 title(sprintf('Recorded frame %d: point cloud and labelled objects', frameNo))
-exportgraphics(fig2, fullfile(outDir, 'real_point_cloud.png'), 'Resolution', 150);
-fprintf('Saved the two figures to %s\n', outDir);
+fmcw.saveFigure(fig2, fullfile(outDir, 'real_point_cloud.png'));
 if height(pts) > 0
     realStatus = 'PASS';
 else

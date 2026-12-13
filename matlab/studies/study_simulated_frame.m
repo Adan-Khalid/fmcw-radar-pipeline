@@ -61,7 +61,7 @@ xlabel('Radial speed (m/s), positive = moving away')
 ylabel('Range (m)')
 title('Simulated frame: range-Doppler map with true targets')
 legend('Location', 'northeast')
-exportgraphics(fig, fullfile(outDir, 'sim_range_doppler.png'), 'Resolution', 150);
+fmcw.saveFigure(fig, fullfile(outDir, 'sim_range_doppler.png'));
 
 errRange = max(abs(rows(:, 2) - rows(:, 1)));
 errSpeed = max(abs(rows(:, 4) - rows(:, 3)));

@@ -26,7 +26,7 @@ The same signal chain as the Python package `src/fmcwpipe`, written from the equ
 | Whole frame | `processFrame` | `pipeline.process_frame` |
 | Interference from other radars | `interferenceReceiver`, `interferenceCrossings`, `interferenceBurst`, `unitInterference`, `injectInterference`, `noisePowerEstimate` | `interference.py` |
 | Finding and repairing bursts | `detectBursts`, `mitigateZero`, `mitigateTaper`, `mitigateLinear`, `burgAr`, `mitigateAR` | `mitigation.py` |
-| Recording results | `logResult` (one row of `reports/matlab/summary.csv`) | |
+| Recording results | `logResult` (one row of `reports/matlab/summary.csv`), `saveFigure` (PNG at 150 dpi, checked to be non-empty) | |
 
 ### Studies
 

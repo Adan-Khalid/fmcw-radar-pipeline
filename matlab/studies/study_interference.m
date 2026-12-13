@@ -137,7 +137,7 @@ plot(n, abs(double(repairs{4, 2}(:, loop, 1, tx))), '--', 'Color', [0 0.45 0.74]
     'DisplayName', 'AR repair');
 xlabel('Sample'); ylabel('|x| (ADC counts)'); legend('Location', 'best'); grid on
 title('One chirp, receiver 1 (MATLAB)');
-exportgraphics(fig, fullfile(outDir, 'interference_chirp_matlab.png'), 'Resolution', 150);
+fmcw.saveFigure(fig, fullfile(outDir, 'interference_chirp_matlab.png'));
 close(fig);
 
 if all(ok)

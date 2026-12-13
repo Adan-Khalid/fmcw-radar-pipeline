@@ -115,8 +115,7 @@ xlabel('Range (m)')
 ylabel('SNR per channel after range and Doppler FFT (dB)')
 title('Link budget: power is not what limits the range')
 legend('Location', 'northeast')
-exportgraphics(fig, fullfile(outDir, 'link_budget_matlab.png'), 'Resolution', 150);
-fprintf('Saved %s\n', fullfile(outDir, 'link_budget_matlab.png'));
+fmcw.saveFigure(fig, fullfile(outDir, 'link_budget_matlab.png'));
 fmcw.logResult('study_requirements', limitsStatus, worst, 'relative', limitsReason);
 
 % ---- Local functions ------------------------------------------------------------
