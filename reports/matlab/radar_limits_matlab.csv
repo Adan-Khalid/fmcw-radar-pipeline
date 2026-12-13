@@ -1,0 +1,17 @@
+quantity,value,unit
+ADC sampling time,32,us
+Sampled bandwidth,672,MHz
+Centre of sampled band,77.336,GHz
+Wavelength,3.87649293989862,mm
+Same-transmitter chirp interval,120,us
+Range resolution,0.223059864583333,m
+Range axis end (sampling limit),28.5516626666667,m
+Maximum range,25.6964964,m
+Speed resolution,0.0633413879068403,m/s
+Maximum unambiguous speed,8.07602695812213,m/s
+Angle resolution at boresight,14.3239448782706,degrees
+Unambiguous field of view (half),90,degrees
+Active chirp time per frame,30.6,ms
+Duty cycle,91.8000091800009,%
+Raw data per frame,1.04448,MB
+Raw data rate,31.3344031334403,MB/s

@@ -1,0 +1,18 @@
+check,status,value,limit,detail
+MATLAB unit tests,PASS,22,,"22 tests, failed: none"
+study_requirements,PASS,PASS,PASS,"16 limits compared with reports/limits/radar_limits.csv, largest relative difference 3.1e-06 (limit 1e-5)"
+study_simulated_frame,PASS,PASS,PASS,"3 targets, 3 points; largest errors 0.0026 m, 0.000827 m/s, 0.0899 deg (limits 0.05 m, 0.02 m/s, 1.5 deg)"
+study_real_frame,PASS,PASS,PASS,"frame 100 of 2019_04_30_mlms000, settings final: 88 points, 3 labelled objects, figures saved; the points are compared with Python by import_matlab_results.py"
+study_crosscheck_python,PASS,PASS,PASS,"power map difference 2.1e-07 of the strongest cell; points MATLAB 88, Python 88, only MATLAB 0, only Python 0; largest differences 9.5e-07 m, 2.5e-07 m/s, 2.6e-05 deg"
+study_interference,PASS,PASS,PASS,"frame 300, INR 30 dB, 9 of 9 steps agree with Python; every step within its limit"
+study_toolbox_crosscheck,SKIP,SKIP,PASS or SKIP,the Phased Array System Toolbox was not installed or not licensed in this run
+radar limits against Python,PASS,3.1331e-06,1e-05,"16 limits, largest relative difference 3.1e-06"
+cross-check frame (MATLAB study),PASS,2.05512e-07,0.0001,"power map difference 2.1e-07 of the strongest cell; points MATLAB 88, Python 88"
+real-frame points against Python,PASS,88,88,"MATLAB 88 points, Python 88, only MATLAB 0, only Python 0; largest differences 9.5e-07 m, 2.5e-07 m/s, 2.6e-05 deg"
+simulated targets,PASS,0.00260107,0.05,"3 targets; largest errors 0.0026 m, 0.000827 m/s, 0.0899 deg"
+interference steps,PASS,9,9,9 of 9 steps agree with Python
+figures,PASS,5,5,missing: none; empty (0 bytes): none; not PNG: none
+run log,PASS,,,run_log.txt
+MATLAB version recorded,PASS,,,26.2.0.3468271 (R2026b) Update 2
+run used the code in the repository,PASS,0,0,bundle from commit 3c5af69; changed since: none
+no licence or private details,PASS,0,0,none found

@@ -1,0 +1,205 @@
+FMCW radar pipeline, MATLAB run, 2026-12-13 22:15:50
+MATLAB 26.2.0.3468271 (R2026b) Update 2 on GLNXA64
+Bundle made from commit 3c5af69 on 2026-12-13T21:37:17
+
+=== Optional toolboxes ===
+Phased Array System Toolbox: no
+Signal Processing Toolbox: yes
+
+=== Tests ===
+Running TestFmcwChain
+.......... ..
+Done TestFmcwChain
+__________
+
+Running TestInterference
+..........
+Done TestInterference
+__________
+
+                          <strong>Name</strong>                           <strong>Passed</strong>    <strong>Failed</strong>    <strong>Incomplete</strong>    <strong>Duration</strong>      <strong>Details</strong>   
+    <strong>_________________________________________________</strong>    <strong>______</strong>    <strong>______</strong>    <strong>__________</strong>    <strong>________</strong>    <strong>____________</strong>
+
+    {'TestFmcwChain/limitsMatchHandCalculation'     }    true      false       false        0.38023    {1×1 struct}
+    {'TestFmcwChain/frameShapeAndType'              }    true      false       false       0.040318    {1×1 struct}
+    {'TestFmcwChain/targetLandsInRightCells'        }    true      false       false       0.042099    {1×1 struct}
+    {'TestFmcwChain/windowKeepsToneAmplitude'       }    true      false       false       0.019284    {1×1 struct}
+    {'TestFmcwChain/windowsMatchScipy'              }    true      false       false       0.033658    {1×1 struct}
+    {'TestFmcwChain/osThresholdMatchesMonteCarlo'   }    true      false       false        0.71884    {1×1 struct}
+    {'TestFmcwChain/virtualArrayOrder'              }    true      false       false       0.012728    {1×1 struct}
+    {'TestFmcwChain/angleSignAndValue'              }    true      false       false       0.057016    {1×1 struct}
+    {'TestFmcwChain/caAlphaClosedForm'              }    true      false       false       0.025407    {1×1 struct}
+    {'TestFmcwChain/caFalseAlarmRateMonteCarlo'     }    true      false       false       0.037139    {1×1 struct}
+    {'TestFmcwChain/pipelineFindsSimulatedTargets'  }    true      false       false       0.078447    {1×1 struct}
+    {'TestFmcwChain/settingsFileMatchesDefaults'    }    true      false       false       0.064975    {1×1 struct}
+    {'TestInterference/filterPassesOneSideOnly'     }    true      false       false       0.073466    {1×1 struct}
+    {'TestInterference/burstEnergyMatchesClosedForm'}    true      false       false       0.018028    {1×1 struct}
+    {'TestInterference/receiversSeePlaneWavePhase'  }    true      false       false       0.059467    {1×1 struct}
+    {'TestInterference/injectScalesToInr'           }    true      false       false       0.097319    {1×1 struct}
+    {'TestInterference/noiseEstimate'               }    true      false       false       0.040329    {1×1 struct}
+    {'TestInterference/burgPredictsATone'           }    true      false       false       0.028059    {1×1 struct}
+    {'TestInterference/arFillsAGapInTwoTones'       }    true      false       false        0.04315    {1×1 struct}
+    {'TestInterference/linearIsExactOnALine'        }    true      false       false       0.020843    {1×1 struct}
+    {'TestInterference/taperWeights'                }    true      false       false       0.011249    {1×1 struct}
+    {'TestInterference/detectorsFindStrongBursts'   }    true      false       false        0.12364    {1×1 struct}
+
+[summary] test TestFmcwChain/limitsMatchHandCalculation PASS  
+[summary] test TestFmcwChain/frameShapeAndType PASS  
+[summary] test TestFmcwChain/targetLandsInRightCells PASS  
+[summary] test TestFmcwChain/windowKeepsToneAmplitude PASS  
+[summary] test TestFmcwChain/windowsMatchScipy PASS  
+[summary] test TestFmcwChain/osThresholdMatchesMonteCarlo PASS  
+[summary] test TestFmcwChain/virtualArrayOrder PASS  
+[summary] test TestFmcwChain/angleSignAndValue PASS  
+[summary] test TestFmcwChain/caAlphaClosedForm PASS  
+[summary] test TestFmcwChain/caFalseAlarmRateMonteCarlo PASS  
+[summary] test TestFmcwChain/pipelineFindsSimulatedTargets PASS  
+[summary] test TestFmcwChain/settingsFileMatchesDefaults PASS  
+[summary] test TestInterference/filterPassesOneSideOnly PASS  
+[summary] test TestInterference/burstEnergyMatchesClosedForm PASS  
+[summary] test TestInterference/receiversSeePlaneWavePhase PASS  
+[summary] test TestInterference/injectScalesToInr PASS  
+[summary] test TestInterference/noiseEstimate  PASS  
+[summary] test TestInterference/burgPredictsATone PASS  
+[summary] test TestInterference/arFillsAGapInTwoTones PASS  
+[summary] test TestInterference/linearIsExactOnALine PASS  
+[summary] test TestInterference/taperWeights   PASS  
+[summary] test TestInterference/detectorsFindStrongBursts PASS  
+22 passed, 0 failed, 0 incomplete
+
+=== study_requirements ===
+Quantity                                    Value  Unit
+ADC sampling time                              32  us
+Sampled bandwidth                             672  MHz
+Centre of sampled band                     77.336  GHz
+Wavelength                                 3.8765  mm
+Same-transmitter chirp interval               120  us
+Range resolution                          0.22306  m
+Range axis end (sampling limit)            28.552  m
+Maximum range                              25.696  m
+Speed resolution                         0.063341  m/s
+Maximum unambiguous speed                   8.076  m/s
+Angle resolution at boresight              14.324  degrees
+Unambiguous field of view (half)               90  degrees
+Active chirp time per frame                  30.6  ms
+Duty cycle                                   91.8  %
+Raw data per frame                         1.0445  MB
+Raw data rate                              31.334  MB/s
+Largest relative difference to the Python limits: 3.1e-06 (16 limits)
+MATLAB and Python limits cross-check: PASS
+
+Window loss 3.52 dB (hann / hann), other losses 3.0 dB
+SNR needed per channel: 4.56 dB (8 channels summed), 11.67 dB (one channel)
+Object            RCS      SNR at 10 m     SNR at max range     Range set by power
+pedestrian      -5 dBsm      38.36 dB            20.14 dB               70.0 m
+cyclist          0 dBsm      43.36 dB            25.14 dB               93.3 m
+car             10 dBsm      53.36 dB            35.14 dB              166.0 m
+Range axis ends at 28.55 m; the IF band passes echoes out to 25.70 m
+Saved link_budget_matlab.png (73 KB, exportgraphics)
+[summary] study_requirements                   PASS  16 limits compared with reports/limits/radar_limits.csv, largest relative difference 3.1e-06 (limit 1e-5)
+study_requirements took 7.4 s
+
+=== study_simulated_frame ===
+3 points in the simulated frame
+Target      range true/est (m)   speed true/est (m/s)   angle true/est (deg)
+1            5.969 /    5.967     -2.000 /   -1.999     -25.00 /   -24.91
+        errors: range -0.0020 m, speed +0.0007 m/s, angle +0.089 deg  PASS
+2           14.023 /   14.020      1.500 /    1.499      10.00 /    10.05
+        errors: range -0.0026 m, speed -0.0007 m/s, angle +0.048 deg  PASS
+3           22.061 /   22.061      4.000 /    4.001      30.00 /    30.09
+        errors: range -0.0005 m, speed +0.0008 m/s, angle +0.090 deg  PASS
+Simulated frame check: PASS
+Saved sim_range_doppler.png (149 KB, exportgraphics)
+[summary] study_simulated_frame                PASS  3 targets, 3 points; largest errors 0.0026 m, 0.000827 m/s, 0.0899 deg (limits 0.05 m, 0.02 m/s, 1.5 deg)
+study_simulated_frame took 4.7 s
+
+=== study_real_frame ===
+Frame 100, settings final: 88 points, 3 labelled objects
+Time per stage (ms): range FFT 0.9, Doppler FFT 2.2, CFAR 61.7, points 8.5
+  pedestrian at (  1.0,   4.2) m: nearest point 0.15 m away, speed +0.18 m/s
+  cyclist    at (  1.6,   5.3) m: nearest point 0.12 m away, speed -0.03 m/s
+  car        at (  0.3,  11.1) m: nearest point 0.28 m away, speed -7.90 m/s
+Saved real_range_doppler.png (148 KB, exportgraphics)
+Saved real_point_cloud.png (47 KB, exportgraphics)
+[summary] study_real_frame                     PASS  frame 100 of 2019_04_30_mlms000, settings final: 88 points, 3 labelled objects, figures saved; the points are compared with Python by import_matlab_results.py
+study_real_frame took 8.2 s
+
+=== study_crosscheck_python ===
+Frame 100 of 2019_04_30_mlms000, settings final
+Power map: largest difference 2.1e-07 of the strongest cell
+Points: MATLAB 88, Python 88, only in MATLAB 0, only in Python 0
+Largest point differences: range 9.5e-07 m, speed 2.5e-07 m/s, angle 2.6e-05 deg
+MATLAB and Python cross-check: PASS
+[summary] study_crosscheck_python              PASS  power map difference 2.1e-07 of the strongest cell; points MATLAB 88, Python 88, only MATLAB 0, only Python 0; largest differences 9.5e-07 m, 2.5e-07 m/s, 2.6e-05 deg
+study_crosscheck_python took 0.2 s
+
+=== study_toolbox_crosscheck ===
+Skipped: needs the Phased Array System Toolbox.
+[summary] study_toolbox_crosscheck             SKIP  the Phased Array System Toolbox was not installed or not licensed in this run
+study_toolbox_crosscheck took 0.0 s
+
+=== study_interference ===
+Frame 300 of 2019_04_30_mlms000, INR 30 dB
+crossings, largest time difference (s)                      0  PASS
+unit interference, relative difference               1.09e-14  PASS
+interfered frame, relative difference                       0  PASS
+chip-style mask, share of samples that differ               0  PASS
+residual mask, share of samples that differ                 0  PASS
+zero repair, relative difference                            0  PASS
+taper repair, relative difference                           0  PASS
+linear repair, relative difference                          0  PASS
+AR repair, relative difference                              0  PASS
+burgAr against arburg (64 samples, order 16): largest difference 2.8e-16
+mitigateAR against fillgaps on one chirp: largest difference 0.051 of the strongest sample (different blending, so not expected to be zero)
+                         <strong>check</strong>                           <strong>value</strong>       <strong>pass</strong> 
+    <strong>_______________________________________________</strong>    <strong>__________</strong>    <strong>_____</strong>
+
+    "crossings, largest time difference (s)"                    0    true 
+    "unit interference, relative difference"           1.0924e-14    true 
+    "interfered frame, relative difference"                     0    true 
+    "chip-style mask, share of samples that differ"             0    true 
+    "residual mask, share of samples that differ"               0    true 
+    "zero repair, relative difference"                          0    true 
+    "taper repair, relative difference"                         0    true 
+    "linear repair, relative difference"                        0    true 
+    "AR repair, relative difference"                            0    true 
+
+Saved interference_chirp_matlab.png (50 KB, exportgraphics)
+MATLAB and Python interference cross-check: PASS
+[summary] study_interference                   PASS  frame 300, INR 30 dB, 9 of 9 steps agree with Python; every step within its limit
+study_interference took 4.5 s
+
+=== Summary ===
+                             <strong>name</strong>                              <strong>status</strong>     <strong>key_number</strong>         <strong>unit</strong>     
+    <strong>______________________________________________________</strong>    <strong>________</strong>    <strong>__________</strong>    <strong>______________</strong>
+
+    {'test TestFmcwChain/limitsMatchHandCalculation'     }    {'PASS'}       0.38023    {'s'         }
+    {'test TestFmcwChain/frameShapeAndType'              }    {'PASS'}      0.040318    {'s'         }
+    {'test TestFmcwChain/targetLandsInRightCells'        }    {'PASS'}      0.042099    {'s'         }
+    {'test TestFmcwChain/windowKeepsToneAmplitude'       }    {'PASS'}      0.019284    {'s'         }
+    {'test TestFmcwChain/windowsMatchScipy'              }    {'PASS'}      0.033658    {'s'         }
+    {'test TestFmcwChain/osThresholdMatchesMonteCarlo'   }    {'PASS'}       0.71884    {'s'         }
+    {'test TestFmcwChain/virtualArrayOrder'              }    {'PASS'}      0.012728    {'s'         }
+    {'test TestFmcwChain/angleSignAndValue'              }    {'PASS'}      0.057016    {'s'         }
+    {'test TestFmcwChain/caAlphaClosedForm'              }    {'PASS'}      0.025407    {'s'         }
+    {'test TestFmcwChain/caFalseAlarmRateMonteCarlo'     }    {'PASS'}      0.037139    {'s'         }
+    {'test TestFmcwChain/pipelineFindsSimulatedTargets'  }    {'PASS'}      0.078447    {'s'         }
+    {'test TestFmcwChain/settingsFileMatchesDefaults'    }    {'PASS'}      0.064975    {'s'         }
+    {'test TestInterference/filterPassesOneSideOnly'     }    {'PASS'}      0.073466    {'s'         }
+    {'test TestInterference/burstEnergyMatchesClosedForm'}    {'PASS'}      0.018028    {'s'         }
+    {'test TestInterference/receiversSeePlaneWavePhase'  }    {'PASS'}      0.059467    {'s'         }
+    {'test TestInterference/injectScalesToInr'           }    {'PASS'}      0.097319    {'s'         }
+    {'test TestInterference/noiseEstimate'               }    {'PASS'}      0.040329    {'s'         }
+    {'test TestInterference/burgPredictsATone'           }    {'PASS'}      0.028059    {'s'         }
+    {'test TestInterference/arFillsAGapInTwoTones'       }    {'PASS'}       0.04315    {'s'         }
+    {'test TestInterference/linearIsExactOnALine'        }    {'PASS'}      0.020843    {'s'         }
+    {'test TestInterference/taperWeights'                }    {'PASS'}      0.011249    {'s'         }
+    {'test TestInterference/detectorsFindStrongBursts'   }    {'PASS'}       0.12364    {'s'         }
+    {'study_requirements'                                }    {'PASS'}    3.1331e-06    {'relative'  }
+    {'study_simulated_frame'                             }    {'PASS'}     0.0026011    {'m'         }
+    {'study_real_frame'                                  }    {'PASS'}            88    {'points'    }
+    {'study_crosscheck_python'                           }    {'PASS'}    2.0551e-07    {'relative'  }
+    {'study_toolbox_crosscheck'                          }    {'SKIP'}           NaN    {0×0 char    }
+    {'study_interference'                                }    {'PASS'}             9    {'of 9 steps'}
+
+27 PASS, 0 FAIL, 1 SKIP; whole run 29.6 s

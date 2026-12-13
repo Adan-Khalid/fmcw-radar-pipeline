@@ -1,0 +1,4 @@
+product,version,release,available,used_by
+MATLAB,26.2.0.3468271 (R2026b) Update 2,R2026b,yes,"every test and study"
+Phased Array System Toolbox,,,no,"study_toolbox_crosscheck (records SKIP without it)"
+Signal Processing Toolbox,,,yes,"study_interference, two information lines only (arburg, fillgaps)"

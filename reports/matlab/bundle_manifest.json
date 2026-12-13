@@ -1,0 +1,318 @@
+{
+  "commit": "3c5af69",
+  "created": "2026-12-13T21:37:17",
+  "files": {
+    "matlab/+fmcw/angleAxisDeg.m": {
+      "sha256": "46a6d5a67b20d0126e52b8923f0026d034908ad177373a8d4076ee340e57aca7",
+      "bytes": 375
+    },
+    "matlab/+fmcw/angleFft.m": {
+      "sha256": "6e6e1754b893f59a89c1f951591f60347cb1e78fc4d6017938b92e4241b42524",
+      "bytes": 739
+    },
+    "matlab/+fmcw/binToAzimuthDeg.m": {
+      "sha256": "30219d50f85261e364ecc77e5f56532d1d802cc8a308ca1080b34d440a322993",
+      "bytes": 508
+    },
+    "matlab/+fmcw/burgAr.m": {
+      "sha256": "3d6fb7d69add25213d9fef6b4788f26aabe14673c3239ffe41b423baea9e70ef",
+      "bytes": 974
+    },
+    "matlab/+fmcw/caAlpha.m": {
+      "sha256": "2260928fa3e6bcfa10d3b6c09b2dc81bdfeec1d5daa3f6fa71dcfdc9f828ba3f",
+      "bytes": 738
+    },
+    "matlab/+fmcw/caCfar2d.m": {
+      "sha256": "d8edec2025132ee9cf81e0b608558227d0c365f5f499d7ff009f32f02f83eafe",
+      "bytes": 1594
+    },
+    "matlab/+fmcw/caPfa.m": {
+      "sha256": "0610524de970eeaf1421c3bdbf1461352f052476e0879792b1b9f8a6f68153f4",
+      "bytes": 725
+    },
+    "matlab/+fmcw/defaultSettings.m": {
+      "sha256": "b3e6ca513481bbcdbfdb6bf88b5ef376a9f6ac6ed11477ae4eb98e1c74ccf0e7",
+      "bytes": 2701
+    },
+    "matlab/+fmcw/detectBursts.m": {
+      "sha256": "096416c93355d09aac4d53bade453134828ecc540c7a75164ee38a78020c6b2c",
+      "bytes": 2472
+    },
+    "matlab/+fmcw/detectionsToPoints.m": {
+      "sha256": "3f511d15d313e22397d357369cd027437ed92cc15faa9677f5c6418b9732c388",
+      "bytes": 3925
+    },
+    "matlab/+fmcw/dopplerFft.m": {
+      "sha256": "b9c299c85f40bf77080e06a151a163cda0ab01acba2350c42acf43e17b46e1fc",
+      "bytes": 828
+    },
+    "matlab/+fmcw/injectInterference.m": {
+      "sha256": "406abff1a3e8040bde06e2bf751f9896b977c51fe2f19f7fdc72ac5854d53db2",
+      "bytes": 961
+    },
+    "matlab/+fmcw/interferenceBurst.m": {
+      "sha256": "c422377c533b2e12ac9e4246b6152b0c6b2ef8474323ddf0acf4bf96d959e63a",
+      "bytes": 1833
+    },
+    "matlab/+fmcw/interferenceCrossings.m": {
+      "sha256": "6b7856ff4bc0fa651a3e8be717cab4d891caf46d8f4c083633e3ebff71e88e83",
+      "bytes": 1823
+    },
+    "matlab/+fmcw/interferenceReceiver.m": {
+      "sha256": "5fb641f51b0f671fa51691b18bafc86aa66fca47e1e4b320d47b7eb5c2c7623a",
+      "bytes": 1751
+    },
+    "matlab/+fmcw/loadFrame.m": {
+      "sha256": "e004b04cbe1c5a0890861a0f14926218d687dc767b962111fabb726de4237526",
+      "bytes": 465
+    },
+    "matlab/+fmcw/loadLabels.m": {
+      "sha256": "aedab0f7a028f813a05b916e2fa66a6cf456c0de62fe2663f9cebd30a0bffa79",
+      "bytes": 933
+    },
+    "matlab/+fmcw/localMaxima.m": {
+      "sha256": "de8fd1983c983bbfbc9da190e20f0a72771dbd7bda620b78f9c1786e4d34ffa7",
+      "bytes": 509
+    },
+    "matlab/+fmcw/logResult.m": {
+      "sha256": "c58fe1d919e32003b23d7da7ce7dc5eba19f70fe9ac7898665fc14acff11d3df",
+      "bytes": 1814
+    },
+    "matlab/+fmcw/mitigateAR.m": {
+      "sha256": "67343d5f342cdad5a16d2243398474f2277ce1e14aaac520c7a0c27e8c1eb1f3",
+      "bytes": 3532
+    },
+    "matlab/+fmcw/mitigateLinear.m": {
+      "sha256": "a3b7b8267de212677f61dc6ed82e506bf925ae6125bc94e8da14e004d5a20a73",
+      "bytes": 1419
+    },
+    "matlab/+fmcw/mitigateTaper.m": {
+      "sha256": "281f12a883f17379ddf806c1ca6d173d6169f08cebfc67d8646bf05f6bfbf579",
+      "bytes": 1108
+    },
+    "matlab/+fmcw/mitigateZero.m": {
+      "sha256": "d6b949e2006f96b4d4e0e8c1352966ce07454b23dcbe5c0c9b6fbdfd438726c1",
+      "bytes": 222
+    },
+    "matlab/+fmcw/noisePowerEstimate.m": {
+      "sha256": "ff508fcf3663bf77d2f8e3ba0b69a4424d6c029665b2d9cac76b4a1f9642516b",
+      "bytes": 947
+    },
+    "matlab/+fmcw/osAlpha.m": {
+      "sha256": "7a7828aaee1ba551acb578adc20b80a7475d01d797fc421a1829fe1b3ec768d1",
+      "bytes": 672
+    },
+    "matlab/+fmcw/osCfar2d.m": {
+      "sha256": "dff56841ecd993484c414fbb868ff6906465eeec77bcbcaf1eb5691f2fa67dec",
+      "bytes": 2292
+    },
+    "matlab/+fmcw/osPfa.m": {
+      "sha256": "fef9e80e77a8b13be01fd429a5039bbc5d6de634f3bfaefee750fdb15cd7b4fd",
+      "bytes": 1391
+    },
+    "matlab/+fmcw/padIndex.m": {
+      "sha256": "75f80f243f1c69bd99aef69770f1ccfc1ab32255648f61d8add037822ed8411b",
+      "bytes": 901
+    },
+    "matlab/+fmcw/parabolicOffset.m": {
+      "sha256": "63a84b4fa868538eadb1e4734811be967a3df9133fd468f721889f73863fd24d",
+      "bytes": 608
+    },
+    "matlab/+fmcw/peakGrouping.m": {
+      "sha256": "51fb3741bd35ef243ff2afd82cce1d4869f3e26ebc737ab6cbf2ae10a2ab67af",
+      "bytes": 332
+    },
+    "matlab/+fmcw/pipelineSettings.m": {
+      "sha256": "2e36d1d39b926f501ca335f074aa3dc04cfa1278d89a8d3a92b138ae32c54e2f",
+      "bytes": 937
+    },
+    "matlab/+fmcw/powerMap.m": {
+      "sha256": "27c25b689eb7d8d35509402d871d7cc94827c04db4289bec410383f60ac9d5b0",
+      "bytes": 285
+    },
+    "matlab/+fmcw/processFrame.m": {
+      "sha256": "012aedc790cd8208854c94ba5ed00431c6ab6760e9436b9c72f7d6473ffd8c90",
+      "bytes": 2451
+    },
+    "matlab/+fmcw/radarConfig.m": {
+      "sha256": "a0e0b3d12311d9609f80a398d449d6f21ea17b79deffe2b45665ba4aa1d45835",
+      "bytes": 4093
+    },
+    "matlab/+fmcw/rangeAxis.m": {
+      "sha256": "e0d3c9046b49c1197498646934fe918ffc50934cd148da738e05d3c76d1d67f7",
+      "bytes": 449
+    },
+    "matlab/+fmcw/rangeFft.m": {
+      "sha256": "c09fc7ffda806b140371ac4eb98922e0641bc32ebc548e9c59f3539451773689",
+      "bytes": 802
+    },
+    "matlab/+fmcw/readSettings.m": {
+      "sha256": "44969019836b45d8e059535f1d92576efcee062f6b011e203c2ee7c2a0043662",
+      "bytes": 1695
+    },
+    "matlab/+fmcw/removeStatic.m": {
+      "sha256": "18a92335b3a8decd3f77483af9b4f11c018edbd7af92e37eadb4ede7ec0f89dc",
+      "bytes": 485
+    },
+    "matlab/+fmcw/repoRoot.m": {
+      "sha256": "1bcf7ae638df84e1e7a3bb897212224710a67cfc5fb0279b2e14a4ed0778d6de",
+      "bytes": 389
+    },
+    "matlab/+fmcw/saveFigure.m": {
+      "sha256": "27960d4d3e116899d7c58f10482fd7aaec1716d22fb5cbf30244efa686d91740",
+      "bytes": 1672
+    },
+    "matlab/+fmcw/simulateFrame.m": {
+      "sha256": "139ea0b7342795984a42a587069a954b7af96160dd395d0d397c439e08e0231e",
+      "bytes": 2736
+    },
+    "matlab/+fmcw/speedAxis.m": {
+      "sha256": "4c609502f205bd067f52ea8febe11ab7f85c9fd33b0cdc9b1cc3e87833305793",
+      "bytes": 539
+    },
+    "matlab/+fmcw/tdmPhasor.m": {
+      "sha256": "613dd0c1bd2596f80d4730d2d239141408739a00208e82771a0a49ba65f92a31",
+      "bytes": 619
+    },
+    "matlab/+fmcw/unitInterference.m": {
+      "sha256": "5cf6af34fc85e46e6af32dd30ac17e040b0ce9fa57da16329d037e19b23b7e34",
+      "bytes": 1382
+    },
+    "matlab/+fmcw/virtualArray.m": {
+      "sha256": "4035c957cdcbd3d33b34321a464fcce269255dae7cf2f2efdaf8f9ffe523614c",
+      "bytes": 526
+    },
+    "matlab/+fmcw/windowFor.m": {
+      "sha256": "980daadbd88c412b751fea65e9d25919e074362feda08fc8b857e2a00f4a268e",
+      "bytes": 2917
+    },
+    "matlab/README.md": {
+      "sha256": "4561139fb80e89c37f428df5f026811d6bc1a85ad0239d31e16339c9087960f2",
+      "bytes": 6776
+    },
+    "matlab/run_all.m": {
+      "sha256": "a0d26cc7f085ba702d920594e9dd80df78ec391ce7430841de4c1b83382ee52b",
+      "bytes": 7932
+    },
+    "matlab/studies/study_crosscheck_python.m": {
+      "sha256": "ad41652a08573278329e9c4cb4f48c480d5ab7967191c5ab85ab24c56cae4f12",
+      "bytes": 3823
+    },
+    "matlab/studies/study_interference.m": {
+      "sha256": "f750b7696d513928d196f53c5764ad89ce2a4fdbaf5b6ac4a71bc0cf01057811",
+      "bytes": 7194
+    },
+    "matlab/studies/study_real_frame.m": {
+      "sha256": "ae71841f31c94adea834353dfd84efc4d00ae43441d22688d1a1431fd3c6c4ff",
+      "bytes": 4481
+    },
+    "matlab/studies/study_requirements.m": {
+      "sha256": "9f176149de4ef172cde639a08c24eb6bf56c89267f12202db2b902a5080ea7c2",
+      "bytes": 7481
+    },
+    "matlab/studies/study_simulated_frame.m": {
+      "sha256": "1c2b37e33708222c29e2dac53c8daa84f438643692ca4220573e6ef73129e976",
+      "bytes": 3430
+    },
+    "matlab/studies/study_toolbox_crosscheck.m": {
+      "sha256": "8f133822556a7b0fe0069856ccde1b819e75b50650a8eba8dcac9e88c48fea79",
+      "bytes": 3847
+    },
+    "matlab/tests/TestFmcwChain.m": {
+      "sha256": "167c4654eaa4ec62e144111ca9883b533fd4182cae3870186d20ec04d663080e",
+      "bytes": 8410
+    },
+    "matlab/tests/TestInterference.m": {
+      "sha256": "b121712f0235b914c1cf0788ae2704ab853e6e37932ddc18722ff45bc25fc9c2",
+      "bytes": 5632
+    },
+    "configs/comparison_labels.yaml": {
+      "sha256": "36cd08bd09baf9ff31062b5843ae0ed7b9750a6d23a0089612a27f59397d2581",
+      "bytes": 475
+    },
+    "configs/interference.yaml": {
+      "sha256": "805c7ac99e892edb816159d9d9fd4481ea580e2d5b35616731f50b9ccb9b48c4",
+      "bytes": 3682
+    },
+    "configs/link_budget.yaml": {
+      "sha256": "9420612ea3230a654cf29730b6d405440568c3f26a1a83b3b45d3ddf14ab9644",
+      "bytes": 1054
+    },
+    "configs/pipeline_baseline.yaml": {
+      "sha256": "ede163cb8ca725baf99e2ce0ff41fea5468c1bb93c31ce3aea8e5b55cb945f68",
+      "bytes": 426
+    },
+    "configs/pipeline_cal_os.yaml": {
+      "sha256": "b9f6c8c143f81c5238135b74a69a0efb8b613d06e213e0930a4e8ec95254e81c",
+      "bytes": 727
+    },
+    "configs/pipeline_cal_tdm_os.yaml": {
+      "sha256": "41370508fc95d355222191f507cfaa8cbc5e9d764e40ee8077f2f25ca7dd2e96",
+      "bytes": 665
+    },
+    "configs/pipeline_cfar_os.yaml": {
+      "sha256": "2ae48ebc8508c730c941118e8d973b51965a44e5fe5d7cf6fe6dd6d10cecb954",
+      "bytes": 338
+    },
+    "configs/pipeline_final.yaml": {
+      "sha256": "e34fff5d2c0c60516c6166f7c77d5391937656779eb5bebeb81a8b857b43f108",
+      "bytes": 533
+    },
+    "configs/pipeline_hann_pad64.yaml": {
+      "sha256": "14346a9270c0cc3b4c1a17c5bc53b6e183446a0d631761cadf2e7c40e4ec64c6",
+      "bytes": 379
+    },
+    "configs/pipeline_static_removed.yaml": {
+      "sha256": "11f6e2e8433280db5e6dc03a25dc70ada23e20c7e75fc1cf21ca8bef185ab631",
+      "bytes": 374
+    },
+    "configs/pipeline_tdm_on.yaml": {
+      "sha256": "c190868347114eae54329b9bac04ee8024907180eee188a20ac8de482fa1dd4c",
+      "bytes": 353
+    },
+    "configs/pipeline_tdm_os.yaml": {
+      "sha256": "3997635a942e858fb8051a41fab4cd2d8e379f7f9b6638b3c9e6fe6404f5ccd8",
+      "bytes": 357
+    },
+    "configs/pipeline_win_blackman.yaml": {
+      "sha256": "a1e7da83682a3723330b6aba9fe3438999919a8b8d2d1d7f18ea7e9bcfbde849",
+      "bytes": 306
+    },
+    "configs/pipeline_win_chebyshev60.yaml": {
+      "sha256": "08da0df7a1cc1934d85b89fbbbd7e53bc06023b9b15264a921ca109dae9370de",
+      "bytes": 318
+    },
+    "configs/pipeline_win_hann.yaml": {
+      "sha256": "071443ea67a7549ffc729e44a0e9ead1d97d03940c7a462aa62d3d3f086954cc",
+      "bytes": 290
+    },
+    "configs/radar.yaml": {
+      "sha256": "43458b9d4a0bf8fcbc3ed4d29705cd7e84b4b072cc14fe7ae39d61f176036233",
+      "bytes": 1810
+    },
+    "data/export/matlab_crosscheck.mat": {
+      "sha256": "3a878c4fbb305dbc2f285c5bdbe8498fd21c50b69a3e78cfdf1c054ea4baa1f1",
+      "bytes": 805534
+    },
+    "data/export/interference_crosscheck.mat": {
+      "sha256": "fbcd6d9f6e9b7d6fe146f9a35e2e0fc38ea0948e7645f983289d71ce8b0fd3e0",
+      "bytes": 7742714
+    },
+    "data/export/2019_04_30_mlms000/radar_raw_frame/000100.mat": {
+      "sha256": "4136cee661892a6da2ca11443771406cf1969b0e5d750ddca7e7250040760718",
+      "bytes": 1044688
+    },
+    "data/export/2019_04_30_mlms000/text_labels/0000000100.csv": {
+      "sha256": "b0a7e6ed4a04e7e60274f9c16a57c038de0ff59ae0a5da9b773b48dafbe120ae",
+      "bytes": 96
+    },
+    "reports/limits/link_budget.csv": {
+      "sha256": "ad9c1d1c99a95e483002bca2f4877d239210d512dca9f64c73d80f7b41cab297",
+      "bytes": 804
+    },
+    "reports/limits/radar_limits.csv": {
+      "sha256": "798b123f2e76c8c04539befb16ffd42100bc44b9b9af10f6be8b4fdfbc7bcfd6",
+      "bytes": 956
+    }
+  }
+}

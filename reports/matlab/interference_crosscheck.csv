@@ -1,0 +1,10 @@
+check,value,pass
+"crossings, largest time difference (s)",0,1
+"unit interference, relative difference",1.0923649163066e-14,1
+"interfered frame, relative difference",0,1
+"chip-style mask, share of samples that differ",0,1
+"residual mask, share of samples that differ",0,1
+"zero repair, relative difference",0,1
+"taper repair, relative difference",0,1
+"linear repair, relative difference",0,1
+"AR repair, relative difference",0,1
