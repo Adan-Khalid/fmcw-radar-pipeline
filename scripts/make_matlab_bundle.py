@@ -12,8 +12,10 @@ folder fmcw-radar-pipeline/ keeps the repository's folder names:
                          import_matlab_results.py can tell whether the results came
                          from the code that is in the repository now
 
-In MATLAB Online: upload the zip, then
-  unzip('fmcw_matlab_bundle.zip'); cd fmcw-radar-pipeline/matlab; run_all
+In MATLAB Online: upload the zip to MATLAB Drive, then run it in tempdir (files written
+inside MATLAB Drive can come out empty) and copy the results zip back:
+  cd(tempdir); unzip('/MATLAB Drive/fmcw_matlab_bundle.zip'); cd fmcw-radar-pipeline/matlab;
+  run_all; copyfile('../matlab_results.zip', '/MATLAB Drive/')
 
 Usage: python scripts/make_matlab_bundle.py [--out data/export/fmcw_matlab_bundle.zip]
 """
@@ -139,8 +141,12 @@ def main() -> int:
             "Note: tracked files differ from the last commit; commit first if these "
             "results should match the repository."
         )
-    print("Upload this one file to MATLAB Drive, then in MATLAB Online run:")
-    print(f"  unzip('{BUNDLE_NAME}'); cd {TOP}/matlab; run_all")
+    print("Upload this one file to MATLAB Drive, then in MATLAB Online run (one line):")
+    print(
+        f"  cd(tempdir); unzip('/MATLAB Drive/{BUNDLE_NAME}'); cd {TOP}/matlab; run_all; "
+        "copyfile('../matlab_results.zip', '/MATLAB Drive/')"
+    )
+    print("It runs in tempdir, because files written inside MATLAB Drive can come out empty.")
     return 0
 
 

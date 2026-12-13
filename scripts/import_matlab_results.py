@@ -459,7 +459,8 @@ def check_manifest(res: Path, c: Checks) -> None:
     info = json.loads(f.read_text(encoding="utf-8"))
     changed = []
     for rel, meta in info["files"].items():
-        if not rel.startswith(("matlab/", "configs/")):
+        # Code and settings only: a changed README does not change the results.
+        if not rel.startswith(("matlab/", "configs/")) or rel.endswith(".md"):
             continue
         p = REPO_ROOT / rel
         if not p.is_file() or file_sha256(p) != meta["sha256"]:
