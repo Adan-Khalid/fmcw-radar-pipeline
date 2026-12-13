@@ -8,10 +8,13 @@ function run_all()
 %        unzip('fmcw_matlab_bundle.zip'); cd fmcw-radar-pipeline/matlab; run_all
 %   3. Download fmcw-radar-pipeline/matlab_results.zip, the one file this run writes at
 %      the end, and import it with "uv run python scripts/import_matlab_results.py".
-%   Everything the run prints goes to reports/matlab/run_log.txt, with the MATLAB version
-%   and toolbox list. reports/matlab/summary.csv gets one row per test and per study:
-%   name, PASS, FAIL or SKIP, the key number and the reason. A study that fails is
-%   recorded as FAIL with its error, and the others still run.
+%   Everything the run prints goes to reports/matlab/run_log.txt, starting with the MATLAB
+%   version. reports/matlab/summary.csv gets one row per test and per study: name, PASS,
+%   FAIL or SKIP, the key number and the reason. A study that fails is recorded as FAIL
+%   with its error, and the others still run.
+%   The results are meant to be published, so the run never prints licence details or the
+%   list of installed products (no plain "ver"). The two optional toolboxes are checked
+%   quietly, and only whether each was available is written down.
 
 here = fileparts(mfilename('fullpath'));
 addpath(here);   % makes the +fmcw package visible
@@ -54,8 +57,7 @@ if isfile(manifestFile)
 else
     fprintf('No bundle_manifest.json next to matlab/ (files were not uploaded as the bundle)\n');
 end
-fprintf('\n=== Installed products (ver) ===\n');
-ver
+fprintf('\n=== Optional toolboxes ===\n');
 writeEnvironment(fullfile(outDir, 'environment.csv'));
 
 fprintf('\n=== Tests ===\n');
@@ -107,6 +109,9 @@ end
 
 % Close the log before packing it, then pack reports/matlab into one zip to download.
 clear diaryGuard
+% Error messages can hold the folder the run used; keep only paths inside the bundle.
+hideFolder(logFile, root);
+hideFolder(fullfile(outDir, 'summary.csv'), root);
 zip(resultsZip, {fullfile('reports', 'matlab')}, root);
 fprintf('Results packed in %s\n', resultsZip);
 fprintf('Download that one file (right-click it in the Files panel, Download).\n');
@@ -154,11 +159,46 @@ fmcw.logResult(['test ' r.Name], status, r.Duration, 's', reason);
 end
 
 function writeEnvironment(file)
-% MATLAB release and every installed product, as reported by ver.
-v = ver;
-names = [{'MATLAB (full version)'}; {v.Name}'];
-versions = [{version}; {v.Version}'];
-releases = [{''}; {v.Release}'];
-writetable(table(names, versions, releases, 'VariableNames', ...
-    {'product', 'version', 'release'}), file);
+% The MATLAB version, and for each optional toolbox only whether it was available.
+% Quiet checks only: plain "ver" would print the licence number and every product.
+release = ['R' version('-release')];
+product = {'MATLAB'; 'Phased Array System Toolbox'; 'Signal Processing Toolbox'};
+versions = {version; ''; ''};
+rel = {release; ''; ''};
+available = {'yes'; ...
+    yesNo(license('test', 'Phased_Array_System_Toolbox') && ...
+    ~isempty(which('phased.CFARDetector2D'))); ...
+    yesNo(exist('arburg', 'file') == 2 && exist('fillgaps', 'file') == 2)};
+usedBy = {'every test and study'; ...
+    'study_toolbox_crosscheck (records SKIP without it)'; ...
+    'study_interference, two information lines only (arburg, fillgaps)'};
+for i = 2:numel(product)
+    fprintf('%s: %s\n', product{i}, available{i});
+end
+writetable(table(product, versions, rel, available, usedBy, 'VariableNames', ...
+    {'product', 'version', 'release', 'available', 'used_by'}), file);
+end
+
+function text = yesNo(flag)
+if flag
+    text = 'yes';
+else
+    text = 'no';
+end
+end
+
+function hideFolder(file, root)
+% Replace the folder the bundle was unpacked in by "<bundle>" (both slash styles).
+if ~isfile(file)
+    return
+end
+fid = fopen(file, 'r', 'n', 'UTF-8');
+text = fread(fid, '*char')';
+fclose(fid);
+clean = strrep(strrep(text, root, '<bundle>'), strrep(root, '\', '/'), '<bundle>');
+if ~strcmp(clean, text)
+    fid = fopen(file, 'w', 'n', 'UTF-8');
+    fwrite(fid, clean, 'char');
+    fclose(fid);
+end
 end
