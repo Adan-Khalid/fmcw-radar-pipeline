@@ -394,16 +394,21 @@ def check_toolbox(res: Path, c: Checks) -> None:
 
 def check_files(res: Path, c: Checks) -> None:
     missing = [n for n in FIGURES if not (res / n).is_file()]
+    empty = [n for n in FIGURES if (res / n).is_file() and (res / n).stat().st_size == 0]
     broken = [
-        n for n in FIGURES if (res / n).is_file() and (res / n).read_bytes()[:8] != PNG_SIGNATURE
+        n
+        for n in FIGURES
+        if (res / n).is_file() and n not in empty and (res / n).read_bytes()[:8] != PNG_SIGNATURE
     ]
     c.add(
         "figures",
-        not missing and not broken,
-        len(FIGURES) - len(missing) - len(broken),
+        not missing and not empty and not broken,
+        len(FIGURES) - len(missing) - len(empty) - len(broken),
         len(FIGURES),
         "missing: "
         + (", ".join(missing) or "none")
+        + "; empty (0 bytes): "
+        + (", ".join(empty) or "none")
         + "; not PNG: "
         + (", ".join(broken) or "none"),
     )

@@ -354,3 +354,15 @@ def test_checksums_ignore_line_endings_of_text_files(tmp_path):
     mat_lf.write_bytes(b"\x00\n")
     mat_crlf.write_bytes(b"\x00\r\n")
     assert bundle.sha256(mat_lf) != bundle.sha256(mat_crlf)
+
+
+def test_import_reports_empty_figures(tmp_path, monkeypatch):
+    monkeypatch.setattr(imr, "python_points", lambda: PY_POINTS)
+    files = _results()
+    files[imr.FIGURES[0]] = b""
+    dest = tmp_path / "res"
+    imr.unpack(_zip(tmp_path / "r.zip", files), dest)
+    c = imr.run_checks(dest)
+    row = next(r for r in c.rows if r["check"] == "figures")
+    assert row["status"] == "FAIL"
+    assert f"empty (0 bytes): {imr.FIGURES[0]}" in row["detail"]

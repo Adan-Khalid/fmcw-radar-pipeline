@@ -190,7 +190,7 @@ def matlab_numbers() -> dict:
         if r is None:
             continue
         if r["status"] == "SKIP":
-            key = r["reason"]
+            key = "optional cross-check, not run"
         elif name == "study_requirements":
             key = f"largest relative difference {sci(r['key_number'])}"
         elif name == "study_simulated_frame":
@@ -203,7 +203,8 @@ def matlab_numbers() -> dict:
             key = f"{int(_f(r['key_number']))} {r['unit']} agree"
         else:
             key = f"same decision in {100 * _f(r['key_number']):.4g} % of cells"
-        rows.append(f"| {words} | {r['status']} | {key} |")
+        status = "not run" if r["status"] == "SKIP" else r["status"]
+        rows.append(f"| {words} | {status} | {key} |")
     n["matlab_table"] = "\n".join(rows)
     return n
 
