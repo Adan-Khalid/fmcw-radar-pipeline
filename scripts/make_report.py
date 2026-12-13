@@ -281,9 +281,23 @@ def build_html() -> str:
             "<code>reports/matlab/</code>)"
         )
         matlab_limit = (
-            f"<li>The MATLAB version was run once ({N['matlab_version']}) and checked "
-            "against Python on exported frames; every number here comes from the Python "
-            "code.</li>"
+            f"<li>The MATLAB version was run once ({N['matlab_version']}) on one recorded frame "
+            "and simulated targets, and checked against Python; the held-out scores come from "
+            "the Python code. Its optional cross-check against a vendor toolbox CFAR detector "
+            "was not run for this release.</li>"
+        )
+        matlab_summary = (
+            f" The chain is written twice, in MATLAB and in Python. In MATLAB "
+            f"{N['matlab_version']} its {N['matlab_tests']} unit tests and "
+            f"{N['matlab_studies_passed']} studies pass, and on a recorded frame it finds "
+            f"{N['matlab_points']} points; the Python code finds the same {N['matlab_points']}, "
+            f"at most {N['matlab_range_diff']} m apart."
+        )
+        matlab_fig = fig(
+            REPORTS / "matlab" / "real_point_cloud.png",
+            f"Recorded frame 100 processed and drawn by the MATLAB code ({N['matlab_version']}): "
+            f"{N['matlab_points']} points coloured by radial speed and the labelled road users.",
+            width="62%",
         )
     else:
         matlab_chain = "(<code>matlab/+fmcw</code>, not yet run)"
@@ -291,6 +305,8 @@ def build_html() -> str:
             "<li>The MATLAB version has not been run yet; every number here comes from the "
             "Python code.</li>"
         )
+        matlab_summary = ""
+        matlab_fig = ""
     return f"""<!doctype html><html><head><meta charset="utf-8">
 <title>{TITLE}: design report</title><style>{css}</style></head><body>
 <h1>{TITLE}</h1>
@@ -308,7 +324,7 @@ with moving road users, the final chain puts a radar point within 0.5 m of
 {N["baseline_stray"]}. With simulated bursts from other radars at an interference-to-noise
 ratio of 40 dB, finding the hit samples and filling them by AR prediction raises the agreement
 with the clean frame's points from {N["itf_40_none_f1"]} to {N["itf_40_chip_ar_f1"]}
-(F1, chip-style detector).</div>
+(F1, chip-style detector).{matlab_summary}</div>
 
 <h2>1. Radar and data</h2>
 <p>Data: University of Washington, "Raw ADC Data of 77GHz MMWave radar for Automotive
@@ -355,6 +371,7 @@ caused by the target's own Doppler frequency removed. The same chain is written 
 (<code>src/fmcwpipe</code>, used for every number here) and in MATLAB
 {matlab_chain}.</p>
 {fig(REPORTS / "figures" / "pipeline_stages.png", "One held-out frame through every stage.")}
+{matlab_fig}
 
 <h2>4. Checks against simulated truth</h2>
 <p>The simulator moves each target during and between chirps. The accuracy figures below are

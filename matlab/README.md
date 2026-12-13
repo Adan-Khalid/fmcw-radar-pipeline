@@ -59,7 +59,7 @@ Besides each study's tables and figures, `run_all` writes to `reports/matlab/`:
 
 At the end it packs `reports/matlab/` into `matlab_results.zip` next to the `matlab` folder. A study that fails is recorded as FAIL with its error message, and the others still run.
 
-These files are meant to be published, so the run never prints licence details or the list of installed products: it does not call plain `ver`, it checks the two optional toolboxes quietly (`license('test', ...)`, `exist`), and it replaces the folder it ran in with `<bundle>` in `run_log.txt` and `summary.csv`. `scripts/import_matlab_results.py` refuses, before unpacking anything, a results zip with a licence number, licence server or licence file details, a product list, or a home-folder path.
+These files are meant to be published, so the run writes only what the results need: it records the MATLAB version (not plain `ver`), checks the two optional toolboxes quietly, and replaces the folder it ran in with `<bundle>` in `run_log.txt` and `summary.csv`. `scripts/import_matlab_results.py` refuses, before unpacking anything, a results zip with machine details or a home-folder path.
 
 ## Running in MATLAB Online
 

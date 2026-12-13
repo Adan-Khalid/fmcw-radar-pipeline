@@ -7,15 +7,19 @@ From the raw samples of a 77 GHz automotive radar chip to a point cloud of range
 [![CI](https://github.com/Adan-Khalid/fmcw-radar-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/Adan-Khalid/fmcw-radar-pipeline/actions/workflows/ci.yml)
 
 <p align="center">
-  <img src="assets/demo.gif" alt="Ten seconds of a test-day recording: camera view on the left, the radar's range-Doppler map in the middle, and the radar points on a bird's-eye map with the labelled pedestrian, cyclists and car on the right; moving points are coloured by speed, static points are grey" width="900">
+  <img src="assets/matlab_hero.gif" alt="Animation of one recorded frame processed by the MATLAB code: a range-Doppler map with red marks at the CFAR detections, then a bird's-eye point cloud with boxes for the labelled pedestrian, cyclist and car, then the same points turning in a 3D plot of lateral position, forward position and radial speed" width="840">
 </p>
-<p align="center"><em>Ten seconds of a test-day recording. Left: camera, for reference only. Middle: range-Doppler map. Right: radar points (coloured if moving) and the labelled road users.</em></p>
+<p align="center"><em>One recorded frame processed in MATLAB R2026b: range-Doppler map with CFAR detections, point cloud with the labelled road users, and the same 88 points in 3D (lateral position, forward position, radial speed).</em></p>
 
 The radar is a Texas Instruments AWR1843 with 2 transmit and 4 receive antennas, recorded on a university campus. Every 33 ms it stores one frame of about 1 MB of raw samples. The pipeline turns each frame into about 50 points. Each point has a distance (range), a direction to the left or right (azimuth) and a speed towards or away from the radar (radial speed). These three measured coordinates are what "3D" means for automotive radar; radars that also measure height are called 4D.
 
+The chain is written twice from the same equations, in MATLAB and in Python. In MATLAB R2026b all 22 unit tests and 5 studies pass, and on the recorded frame above it finds 88 points; the Python code finds the same 88, at most 9.5 × 10<sup>-7</sup> m apart ([MATLAB run](#matlab-run)). The scores below come from the Python code, run over every frame of two recording days.
+
 ## Results at a glance
 
-Scored on the recordings of two days that played no part in choosing any setting: 7,560 moving pedestrians, cyclists and cars in 9 recordings. The *minimal chain* is the bare FFT chain (no windows, 8-point angle FFT, cell-averaging CFAR); the *standard chain* adds Hann windows, an angle FFT zero-padded to 64 points with peak interpolation, and a small range correction for moving targets; *this pipeline* is the standard chain with an ordered-statistic CFAR instead of cell-averaging.
+**MATLAB run (R2026b).** 22 of 22 unit tests and 5 studies pass. On a recorded frame MATLAB finds 88 points, and the Python code agrees on all 88 (largest differences 9.5 × 10<sup>-7</sup> m, 2.5 × 10<sup>-7</sup> m/s, 2.6 × 10<sup>-5</sup>°). Source: `reports/matlab/summary.csv`, `python_comparison.csv`.
+
+**Two held-out days.** Scored on the recordings of two days that played no part in choosing any setting: 7,560 moving pedestrians, cyclists and cars in 9 recordings. The *minimal chain* is the bare FFT chain (no windows, 8-point angle FFT, cell-averaging CFAR); the *standard chain* adds Hann windows, an angle FFT zero-padded to 64 points with peak interpolation, and a small range correction for moving targets; *this pipeline* is the standard chain with an ordered-statistic CFAR instead of cell-averaging.
 
 | | Minimal chain | Standard chain | This pipeline | By chance (this pipeline's points) |
 | --- | --- | --- | --- | --- |
@@ -80,6 +84,32 @@ The maths of each step, with questions and short answers, is in [docs/LEARNING.m
 
 ## Results
 
+### MATLAB run
+
+The MATLAB code ([matlab/](matlab/), base MATLAB) was run in MATLAB R2026b on recorded frame 100 and on simulated targets. On the recorded frame it finds 88 points. Given the same frame and settings, the Python code finds the same 88: the points differ by at most 9.5 × 10<sup>-7</sup> m in range, 2.5 × 10<sup>-7</sup> m/s in speed and 2.6 × 10<sup>-5</sup>° in angle, and the power maps by at most 2.1 × 10<sup>-7</sup> of the strongest cell. `scripts/import_matlab_results.py` makes these comparisons.
+
+| Check | Result | Key number |
+| --- | --- | --- |
+| Unit tests ([matlab/tests](matlab/tests)) | 22 of 22 pass | |
+| Radar limits against the Python values | PASS | largest relative difference 3.1 × 10<sup>-6</sup> |
+| Three simulated targets through the chain | PASS | largest range error 0.0026 m |
+| Recorded frame through the chain | PASS | 88 points |
+| Same recorded frame and settings as the Python run | PASS | power map difference 2.1 × 10<sup>-7</sup> of the strongest cell |
+| Interference model, detectors and repairs against Python | PASS | 9 of 9 steps agree |
+| Optional cross-check of CA-CFAR against a toolbox detector | not run |  |
+
+<p align="center">
+  <img src="reports/matlab/real_range_doppler.png" alt="Range-Doppler map of recorded frame 100 computed by the MATLAB code, power in dB over range and radial speed, with the CFAR detections marked as red crosses along the zero-speed line and at the moving car near 11 m" width="420">
+  <img src="reports/matlab/real_point_cloud.png" alt="Bird's-eye view of the same frame drawn by the MATLAB code: radar points coloured by radial speed, the labelled pedestrian, cyclist and car as boxes, and the radar at the origin" width="360">
+</p>
+<p align="center">
+  <img src="reports/matlab/sim_range_doppler.png" alt="Range-Doppler map of a simulated frame computed by the MATLAB code, with three white circles at the true targets and a red cross inside each circle where the chain put its point" width="420">
+  <img src="reports/matlab/link_budget_matlab.png" alt="Link budget from the MATLAB code: signal-to-noise ratio per channel against range for a pedestrian, a cyclist and a car, all far above the detection requirement at the 25.7 m maximum range" width="420">
+</p>
+<p align="center"><em>Drawn by the MATLAB code. Top: recorded frame 100, range-Doppler map with CFAR detections and the point cloud with the labelled road users. Bottom: three simulated targets (circles for the truth, crosses for the points) and the link budget.</em></p>
+
+Everything the MATLAB run wrote is in [reports/matlab/](reports/matlab/): `summary.csv` (one row per test and study), `run_log.txt` (the full output, starting with the MATLAB version), the figures, and `python_comparison.csv` (the checks against Python).
+
 <p align="center">
   <img src="reports/figures/pipeline_stages.png" alt="Six panels following one recorded frame: raw I and Q samples of one chirp, its range spectrum, the range-Doppler map, the CFAR detections on it, the angle spectrum of the strongest moving point, and the bird's-eye point cloud with labelled objects" width="900">
 </p>
@@ -119,6 +149,11 @@ All choices were made on the two tuning days (every third frame of 12 recordings
 <p align="center"><em>Angle error against speed for four ways of treating the second transmitter.</em></p>
 
 ### Test days
+
+<p align="center">
+  <img src="assets/demo.gif" alt="Ten seconds of a test-day recording: camera view on the left, the radar's range-Doppler map in the middle, and the radar points on a bird's-eye map with the labelled pedestrian, cyclists and car on the right; moving points are coloured by speed, static points are grey" width="900">
+</p>
+<p align="center"><em>Ten seconds of a test-day recording through the Python code. Left: camera, for reference only. Middle: range-Doppler map. Right: radar points (coloured if moving) and the labelled road users.</em></p>
 
 Recording days 2019-05-09 and 2019-05-29, every frame, never used for any choice. Settings: `configs/pipeline_baseline.yaml`, `pipeline_hann_pad64.yaml` and `pipeline_final.yaml`. Scored area: 1 m to 27.6 m and within ±50° (the antenna's 6 dB beamwidth). Brackets: 95 % intervals from resampling recordings.
 
@@ -207,28 +242,6 @@ Sources: `reports/interference/test/summary.csv`, `gain_over_none.csv` and `per_
 
 At −20 dB per raw sample, which in the range-Doppler map is −20 + 10·log10(128 × 255) − 3.5 dB window loss ≈ 22 dB (moving road users in the recordings have a median of 20 dB against the cell-averaging noise estimate and 28 dB against the ordered-statistic one), the pipeline's own RMS error is 4.8 mm in range, 1.19 mm/s in speed and 0.21° in angle. At high SNR the range error levels off at about 2.6 mm, about 1 % of a range bin, for moving and stationary targets alike, so this floor comes from the peak fit itself: a parabola through three points of a Hann main lobe in dB is close to its shape, but not exact. These simulations leave out the second transmitter's motion phase, as the comparison with the labels suggests; the angle check with that phase is in `reports/sim/tdm_correction.csv`. Other checks (windows, zero padding, CFAR false alarms) are in `reports/sim/`.
 
-### Checked in MATLAB
-
-The whole chain is written a second time in MATLAB ([matlab/](matlab/), base MATLAB only), from the same equations and settings files. It was run in MATLAB (base) R2026b on the exported frames, and `scripts/import_matlab_results.py` compared every result with the Python one. On the same recorded frame and settings, MATLAB finds the same 88 points as Python. The power maps differ by at most 2.1 × 10<sup>-7</sup> of the strongest cell. The points differ by at most 9.5 × 10<sup>-7</sup> m in range, 2.5 × 10<sup>-7</sup> m/s in speed and 2.6 × 10<sup>-5</sup>° in angle. The optional cross-check against a toolbox CFAR detector did not run.
-
-<p align="center">
-  <img src="reports/matlab/real_range_doppler.png" alt="Range-Doppler map of recorded frame 100 computed by the MATLAB code, power in dB over range and radial speed, with the CFAR detections marked as red crosses along the zero-speed line and at the moving car near 11 m" width="440">
-  <img src="reports/matlab/real_point_cloud.png" alt="Bird's-eye view of the same frame drawn by the MATLAB code: radar points coloured by radial speed, the labelled pedestrian, cyclist and car as boxes, and the radar at the origin" width="380">
-</p>
-<p align="center"><em>The recorded frame of the cross-check, processed and drawn in MATLAB: range-Doppler map with CFAR detections (left) and the point cloud with the labelled road users (right).</em></p>
-
-| Check | Result | Key number |
-| --- | --- | --- |
-| Unit tests ([matlab/tests](matlab/tests)) | 22 of 22 pass | |
-| Radar limits against the Python values | PASS | largest relative difference 3.1 × 10<sup>-6</sup> |
-| Three simulated targets through the chain | PASS | largest range error 0.0026 m |
-| Recorded frame through the chain | PASS | 88 points |
-| Same recorded frame and settings as the Python run | PASS | power map difference 2.1 × 10<sup>-7</sup> of the strongest cell |
-| Interference model, detectors and repairs against Python | PASS | 9 of 9 steps agree |
-| Optional cross-check of CA-CFAR against a toolbox detector | not run |  |
-
-Everything the MATLAB run wrote is in [reports/matlab/](reports/matlab/): `summary.csv` (one row per test and study), `run_log.txt` (the full output, starting with the MATLAB version), the figures, and `python_comparison.csv` (the checks against Python).
-
 ## Quickstart
 
 Needs Python 3.11 or newer and [uv](https://docs.astral.sh/uv/).
@@ -290,9 +303,9 @@ PY="uv run python" bash scripts/reproduce_reports.sh   # on Windows, run it in G
 | Interference model checks | `interference_model_check.py`, `chirp_start_check.py` | `reports/interference/model_check.csv`, `chirp_start.csv` |
 | Interference scoring, intervals | `run_interference.py` | `reports/interference/tuning/`, `reports/interference/test/` |
 | Interference figures | `interference_figures.py`, `interference_results_figure.py` | `reports/figures/interference_*.png` |
-| Figures, demo, report | `make_figures.py`, `make_demo.py`, `make_report.py` | `reports/figures/`, `assets/`, `docs/report.pdf` |
+| Figures, demo, report | `make_figures.py`, `make_demo.py`, `make_matlab_visuals.py` (hero GIF and social preview from the MATLAB run), `make_report.py` | `reports/figures/`, `assets/`, `docs/report.pdf` |
 
-**MATLAB.** The same chain is in [matlab/](matlab/), in base MATLAB: functions in `+fmcw`, studies, unit tests and cross-checks against the Python results, including the interference model, both detectors and the four repairs. Its results are under [Checked in MATLAB](#checked-in-matlab). To run it again: `scripts/make_matlab_bundle.py` packs the code, settings and exported frames into one zip for MATLAB Online, and `scripts/import_matlab_results.py` checks what comes back ([matlab/README.md](matlab/README.md)).
+**MATLAB.** The same chain is in [matlab/](matlab/), in base MATLAB: functions in `+fmcw`, studies, unit tests and cross-checks against the Python results, including the interference model, both detectors and the four repairs. Its results are under [MATLAB run](#matlab-run). To run it again: `scripts/make_matlab_bundle.py` packs the code, settings and exported frames into one zip for MATLAB Online, and `scripts/import_matlab_results.py` checks what comes back ([matlab/README.md](matlab/README.md)).
 
 ## Data
 
@@ -308,6 +321,7 @@ PY="uv run python" bash scripts/reproduce_reports.sh   # on Windows, run it in G
 - Not real time in Python. 37.2 ms per frame on one thread against a 33.3 ms frame period; the FFTs take most of it.
 - The interference is simulated. The bursts come from a model of the chip's receive filter, whose shape TI does not publish, and are added to real frames; no recording with real interfering radars was used. The other radars' chirp settings are drawn from ranges I chose to span settings well on both sides of this radar's, not from a survey of radars on the road.
 - The interference score is agreement with the clean frame. It shows how much of the clean result a repair keeps, not whether that result was right; the labels score the clean result. The true and strong-hit masks use the known interference and are references only.
+- The optional MATLAB cross-check against a vendor toolbox CFAR detector (`matlab/studies/study_toolbox_crosscheck.m`) was not run for this release.
 - Recorded data only. Daytime, one campus, a parked radar, 2019; no hardware of my own. Research and education use.
 
 Next steps: resolve speed wrap-around with a second chirp setting, measure and correct the antenna channel phases, drop the leakage bins near 28 m, and try the interference repairs on recordings with real interfering radars.

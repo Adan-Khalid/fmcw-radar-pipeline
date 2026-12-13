@@ -30,7 +30,7 @@ with moving road users, the final chain puts a radar point within 0.5 m of
 23.7. With simulated bursts from other radars at an interference-to-noise
 ratio of 40 dB, finding the hit samples and filling them by AR prediction raises the agreement
 with the clean frame's points from 0.313 to 0.628
-(F1, chip-style detector).</div>
+(F1, chip-style detector). The chain is written twice, in MATLAB and in Python. In MATLAB R2026b its 22 unit tests and 5 studies pass, and on a recorded frame it finds 88 points; the Python code finds the same 88, at most 9.5 × 10<sup>-7</sup> m apart.</div>
 
 <h2>1. Radar and data</h2>
 <p>Data: University of Washington, "Raw ADC Data of 77GHz MMWave radar for Automotive
@@ -72,6 +72,7 @@ caused by the target's own Doppler frequency removed. The same chain is written 
 (<code>src/fmcwpipe</code>, used for every number here) and in MATLAB
 (<code>matlab/+fmcw</code>, run in MATLAB (base) R2026b; on the cross-check frame it finds the same 88 points as Python, <code>reports/matlab/</code>).</p>
 <figure><img src="../reports/figures/pipeline_stages.png" style="width:100%" alt="One held-out frame through every stage."><figcaption>One held-out frame through every stage.</figcaption></figure>
+<figure><img src="../reports/matlab/real_point_cloud.png" style="width:62%" alt="Recorded frame 100 processed and drawn by the MATLAB code (R2026b): 88 points coloured by radial speed and the labelled road users."><figcaption>Recorded frame 100 processed and drawn by the MATLAB code (R2026b): 88 points coloured by radial speed and the labelled road users.</figcaption></figure>
 
 <h2>4. Checks against simulated truth</h2>
 <p>The simulator moves each target during and between chirps. The accuracy figures below are
@@ -210,7 +211,7 @@ speed.</li>
 publish) and added to recorded frames; no recording with real interfering radars was used, and
 the other radars' settings span chosen ranges, not a survey of radars on the road. Its score is
 agreement with the clean frame, not with the labels.</li>
-<li>The MATLAB version was run once (R2026b) and checked against Python on exported frames; every number here comes from the Python code.</li>
+<li>The MATLAB version was run once (R2026b) on one recorded frame and simulated targets, and checked against Python; the held-out scores come from the Python code. Its optional cross-check against a vendor toolbox CFAR detector was not run for this release.</li>
 <li>Daytime recordings from one campus in 2019, from a parked radar; no hardware of my own.</li>
 </ul>
 
