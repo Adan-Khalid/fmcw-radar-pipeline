@@ -4,10 +4,11 @@ Writes to reports/figures/ (the hero picture to assets/):
   pipeline_stages.png  one frame through every stage
   assets/hero.png      camera, range-Doppler map and point cloud with labels
   comparison.png       design choices on the tuning days
-  tdm_real.png         angle error against speed, four TDM variants (tuning days)
+  tdm_real.png         angle against the labels, four TDM variants (tuning days)
   cfar_operating_curve.png  found against stray points, CA and OS over a Pfa sweep
   errors_test.png      range, angle and speed errors on the held-out days
   snr_vs_range.png     measured SNR of labelled objects against the link budget
+                       (medians per range band in reports/real/test/snr_vs_budget.csv)
 
 Usage: python scripts/make_figures.py [--settings final] [--sequence S --frame K]
 """
@@ -29,7 +30,7 @@ from fmcwpipe.io import image_path, label_path, load_frame, load_labels, sequenc
 from fmcwpipe.mimo import angle_axis_deg, angle_fft, virtual_array
 from fmcwpipe.pipeline import load_settings, process_frame
 from fmcwpipe.rangedoppler import doppler_fft, range_axis, range_fft, speed_axis
-from fmcwpipe.reporting import CACHE, REPORTS, read_csv, settings_path, use_style
+from fmcwpipe.reporting import CACHE, REPORTS, read_csv, settings_path, use_style, write_csv
 
 FIG = REPORTS / "figures"
 CLASS_COLOURS = {0: "#d1495b", 80: "#e9a23b", 2: "#1f5fa8"}
@@ -241,7 +242,7 @@ def fig_comparison(plt, names, labels):
         ),
         (
             "moving_median_abs_azimuth_error_deg",
-            "Median angle error, degrees\n(lower is better)",
+            "Median angle difference from the label\n(degrees; labels are not motion-corrected)",
             None,
         ),
     ]
@@ -270,10 +271,13 @@ def fig_comparison(plt, names, labels):
 
 
 def fig_tdm_real(plt, cfg):
-    """Angle error against labelled speed on the tuning days, four TDM variants."""
+    """Radar angle minus label angle against labelled speed, tuning days, four TDM variants.
+
+    The labels lean towards the radar's uncorrected angle (scripts/angle_reference_check.py),
+    so a flat line here means "same drift as the labels", not "right"."""
     variants = [
-        ("cfar_os", "no correction (chosen)"),
-        ("tdm_os", "TDM motion correction"),
+        ("cfar_os", "no correction"),
+        ("tdm_os", "TDM motion correction (used)"),
         ("cal_os", "TX2 phase calibration"),
         ("cal_tdm_os", "calibration + TDM correction"),
     ]
@@ -297,11 +301,11 @@ def fig_tdm_real(plt, cfg):
             if sel.sum() >= 30:
                 mid.append((a + b) / 2)
                 med.append(np.median(e[sel]))
-        ax.plot(mid, med, "o-", label=label, lw=2.2 if name == "cfar_os" else 1.4)
+        ax.plot(mid, med, "o-", label=label, lw=2.2 if name == "tdm_os" else 1.4)
     ax.axhline(0, color="black", lw=0.8)
     ax.set_xlabel("Labelled radial speed (m/s)")
-    ax.set_ylabel("Median angle error (degrees)")
-    ax.set_title("Tuning days: angle error against speed")
+    ax.set_ylabel("Median radar minus label angle (degrees)")
+    ax.set_title("Tuning days: radar angle against the labels")
     ax.legend(fontsize=8)
     fig.savefig(FIG / "tdm_real.png")
     plt.close(fig)
@@ -351,9 +355,9 @@ def fig_errors(plt, name):
     ]
     fig, axs = plt.subplots(1, 3, figsize=(14, 3.6))
     specs = [
-        ("range_error_m", "Range error (m), beyond ±2 drawn at the edge", (-2, 2)),
-        ("azimuth_error_deg", "Angle error (degrees)", (-15, 15)),
-        ("speed_error_mps", "Speed error (m/s), beyond ±2 drawn at the edge", (-2, 2)),
+        ("range_error_m", "Range minus label (m), beyond ±2 drawn at the edge", (-2, 2)),
+        ("azimuth_error_deg", "Angle minus label (degrees)", (-15, 15)),
+        ("speed_error_mps", "Speed minus label (m/s), beyond ±2 drawn at the edge", (-2, 2)),
     ]
     for ax, (key, xlabel, lim) in zip(axs, specs, strict=True):
         for cls, colour in CLASS_COLOURS.items():
@@ -373,7 +377,7 @@ def fig_errors(plt, name):
         ax.set_xlabel(xlabel)
         ax.set_ylabel("Density")
         ax.legend(fontsize=7)
-    fig.suptitle("Held-out days: errors of moving objects against labelled positions", fontsize=11)
+    fig.suptitle("Held-out days: moving objects, radar minus label", fontsize=11)
     fig.savefig(FIG / "errors_test.png")
     plt.close(fig)
 
@@ -415,6 +419,24 @@ def fig_snr(plt, cfg, s, name):
             lw=1,
             label=f"link budget, {rcs:+d} dBsm",
         )
+    table = []
+    moving = [r for r in load_rows("test", name) if r["detected"] == "True"]
+    moving = [r for r in moving if r["motion"] == "moving"]
+    for cls in CLASS_COLOURS:
+        label = MAIN_CLASSES[cls]
+        for a, b in ((5, 8), (8, 12), (12, 16), (16, 20), (20, 25)):
+            sel = [r for r in moving if int(r["cls"]) == cls and a <= _f(r["label_range_m"]) < b]
+            if len(sel) < 20:
+                continue
+            r_mid = float(np.median([_f(r["label_range_m"]) for r in sel]))
+            measured = float(np.median([_f(r["snr_db"]) for r in sel]))
+            rcs = lb["rcs_dbsm"][label]
+            budget = float(snr_per_channel_db(r_mid, rcs, cfg, lb, loss))
+            row = {"settings": name, "class": label, "range_from_m": a, "range_to_m": b}
+            row.update(objects=len(sel), assumed_rcs_dbsm=rcs, measured_median_snr_db=measured)
+            row.update(budget_snr_db=budget, below_budget_db=budget - measured)
+            table.append(row)
+    write_csv(REPORTS / "real" / "test" / "snr_vs_budget.csv", table)
     ax.set_xlabel("Labelled range (m)")
     ax.set_ylabel("SNR over the local CFAR background (dB)")
     ax.set_title("Measured SNR against the thermal-noise link budget")

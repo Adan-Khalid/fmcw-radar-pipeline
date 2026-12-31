@@ -1,0 +1,15 @@
+data,measure,value,ci_low,ci_high,unit,points,groups,resampled,at_zero_speed_deg
+tuning days,jump_slope,0.94712,0.780122,1.06015,rad per rad,2609,9,recordings,
+tuning days,jump_offset,-0.621061,,,rad,,,,
+tuning days,azimuth_without_correction,0.699141,0.631936,0.729851,deg per m/s,2904,9,recordings,-2.47205
+tuning days,azimuth_with_correction,-0.0186311,-0.0830685,0.0129237,deg per m/s,2905,9,recordings,-2.46253
+tuning days,label_azimuth,0.662547,0.48001,0.75424,deg per m/s,1955,9,recordings,-2.56824
+test days,jump_slope,1.04014,0.962181,1.16001,rad per rad,1713,10,recordings,
+test days,jump_offset,-0.664517,,,rad,,,,
+test days,azimuth_without_correction,0.739897,0.656501,0.840076,deg per m/s,1793,10,recordings,-2.65603
+test days,azimuth_with_correction,0.0263803,-0.049229,0.119988,deg per m/s,1789,10,recordings,-2.65018
+test days,label_azimuth,0.378072,-0.0119899,0.606858,deg per m/s,981,9,recordings,-3.65048
+"simulated, motion phase present",jump_slope,1.00865,0.980315,1.03763,rad per rad,31,31,targets,
+"simulated, motion phase present",jump_offset,-0.012108,,,rad,,,,
+"simulated, motion phase present",azimuth_without_correction,0.728927,0.710884,0.748121,deg per m/s,58,58,targets,-0.0264524
+"simulated, motion phase present",azimuth_with_correction,0.00375313,-0.00786443,0.0171188,deg per m/s,58,58,targets,-0.0335371

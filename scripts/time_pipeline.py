@@ -2,11 +2,12 @@
 
 Runs the first --frames frames of one recording (after a few warm-up frames) and
 writes reports/runtime/runtime.csv: median and 95th percentile per stage and in total,
-for each settings name, with the CPU's name. Close other heavy programs first; the
-numbers depend on the CPU. Thread pools are limited to one thread before NumPy loads
+for each settings name, with the CPU's name. The settings take turns on every frame, so
+they are compared under the same load. Close other heavy programs first; the numbers
+depend on the CPU. Thread pools are limited to one thread before NumPy loads
 (NumPy's FFT runs on one thread anyway).
 
-Usage: python scripts/time_pipeline.py --settings baseline final
+Usage: python scripts/time_pipeline.py --settings baseline hann_pad64 final_no_tdm final
 """
 
 from __future__ import annotations
@@ -57,18 +58,23 @@ def main():
     args = ap.parse_args()
     cfg = load_config()
     paths = frame_paths(sequence_dir(args.sequence))[: args.frames + 5]
-    rows = []
-    for name in args.settings:
-        s = load_settings(settings_path(name))
-        times = []
-        for i, p in enumerate(paths):
-            t0 = time.perf_counter()
-            frame = load_frame(p)
-            t_load = time.perf_counter() - t0
-            res = process_frame(frame, cfg, s)
+    chains = {name: load_settings(settings_path(name)) for name in args.settings}
+    times = {name: [] for name in chains}
+    for i, p in enumerate(paths):
+        t0 = time.perf_counter()
+        frame = load_frame(p)
+        t_load = time.perf_counter() - t0
+        # every chain sees the same frame in turn, starting with a different one each time,
+        # so whatever else the computer is doing slows all of them alike
+        order = list(chains)
+        k = i % len(order)
+        for name in order[k:] + order[:k]:
+            res = process_frame(frame, cfg, chains[name])
             if i >= 5:  # warm-up frames are not counted
-                times.append([t_load] + [res.timings_s[k] for k in STAGES])
-        t = np.array(times) * 1e3
+                times[name].append([t_load] + [res.timings_s[s] for s in STAGES])
+    rows = []
+    for name in chains:
+        t = np.array(times[name]) * 1e3
         total = t[:, 1:].sum(axis=1)
         row = {"settings": name, "frames": len(t)}
         for j, stage in enumerate(("load",) + STAGES):

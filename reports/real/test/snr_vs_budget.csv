@@ -1,0 +1,16 @@
+settings,class,range_from_m,range_to_m,objects,assumed_rcs_dbsm,measured_median_snr_db,budget_snr_db,below_budget_db
+final,pedestrian,5,8,878,-5,32.3995,44.0987,11.6993
+final,pedestrian,8,12,1350,-5,29.7111,39.5484,9.8373
+final,pedestrian,12,16,251,-5,27.0751,32.9737,5.89864
+final,pedestrian,16,20,146,-5,21.4114,27.2483,5.8369
+final,pedestrian,20,25,306,-5,18.3599,24.5381,6.17813
+final,cyclist,5,8,540,0,31.0335,52.4514,21.4179
+final,cyclist,8,12,1262,0,28.3655,43.708,15.3425
+final,cyclist,12,16,403,0,25.3295,38.516,13.1865
+final,cyclist,16,20,411,0,19.5843,33.0517,13.4674
+final,cyclist,20,25,436,0,18.6174,29.8804,11.263
+final,car,5,8,110,10,26.6281,58.9537,32.3257
+final,car,8,12,365,10,22.7509,54.1431,31.3922
+final,car,12,16,160,10,26.5104,46.9267,20.4163
+final,car,16,20,173,10,27.6512,43.0483,15.3971
+final,car,20,25,153,10,22.9859,40.748,17.7621

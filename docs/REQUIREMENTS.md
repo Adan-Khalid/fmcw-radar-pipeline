@@ -64,8 +64,8 @@ REQ-01 and REQ-03 take their targets from the labels of the tuning days (`report
 | REQ-04 | Tell a slowly walking person from a standing one | Δv | ≤ 0.2 m/s | slow walking has a radial speed of a few tenths of a m/s | 0.063 m/s | pass | formula; simulated targets |
 | REQ-05 | Separate two objects side by side at the same range and speed | Δθ | ≤ 10 degrees | a car width (1.8 m) at 10 m is 10 degrees | 14.3 degrees | **fail**: such objects merge; speed usually separates them | formula |
 | REQ-06 | Update often enough to follow a cyclist | frame rate | ≥ 10 per second | a cyclist at 5 m/s moves 0.5 m per frame at 10 per second | 30 per second | pass | `config.py` |
-| REQ-07 | Detect a pedestrian at the far edge with margin | SNR per channel at the end of the range axis (28.6 m) | ≥ 4.6 dB (Pd 0.9, Pfa 1e-4, 8 channels) | Albersheim's equation | 20.1 dB for −5 dBsm at boresight; 3.6 dB above the need at the ±50° beam edge | pass at boresight and beam edge for a steady target; a fluctuating target at the beam edge falls 4.1 dB short | link budget (`reports/limits/link_budget.csv`), measured SNR (`reports/figures/snr_vs_range.png`) |
-| REQ-08 | Process a frame before the next one arrives | processing time per frame | ≤ 33.3 ms | 30 frames per second | 37.2 ms median (final chain, Python, one thread) | **fail** in Python; the minimal and standard chains take 29.0 and 29.4 ms | `scripts/time_pipeline.py`, `reports/runtime/runtime.csv` |
+| REQ-07 | Detect a pedestrian at the far edge with margin | SNR per channel at the end of the range axis (28.6 m) | ≥ 4.6 dB (Pd 0.9, Pfa 1e-4, 8 channels) | Albersheim's equation | 20.1 dB for −5 dBsm at boresight; 3.6 dB above the need at the ±50° beam edge | pass at boresight for a steady target, even if the budget is 6 dB too high (see below); **not shown** at the beam edge, where such a shortfall uses up the margin and a fluctuating target falls 4.1 dB short anyway | link budget (`reports/limits/link_budget.csv`), measured SNR (`reports/figures/snr_vs_range.png`, `reports/real/test/snr_vs_budget.csv`) |
+| REQ-08 | Process a frame before the next one arrives | processing time per frame | ≤ 33.3 ms | 30 frames per second | 47.5 ms median (final chain, Python, one thread, other programs open on the laptop) | **fail** in Python; in the same run the minimal and standard chains take 35.4 and 35.9 ms | `scripts/time_pipeline.py`, `reports/runtime/runtime.csv` |
 
 ## Link budget
 
@@ -78,3 +78,13 @@ REQ-01 and REQ-03 take their targets from the labels of the tuning days (`report
 | car (10 dBsm) | 53.4 dB | 35.1 dB | 4.6 dB | about 166 m |
 
 Straight ahead, power is not what limits this radar's range; the sample rate, the slope and the chip's filters are (R_max = 25.7 m; the margins above are taken at 28.6 m, the end of the range axis, so they are larger at 25.7 m). The margin shrinks away from boresight: at the ±50° edge of the scored area the antenna pattern costs 12 dB two-way, which leaves a −5 dBsm pedestrian 3.6 dB above the need at 28.6 m, and a fluctuating (Swerling 1) target needs 7.7 dB more than a steady one at Pd 0.9 (single look), so it would fall 4.1 dB short there (`reports/limits/link_budget.csv`).
+
+**The recordings show less SNR than this budget.** `reports/real/test/snr_vs_budget.csv` compares the median measured SNR of found moving objects on the test days with the budget at the same range:
+
+| Object | Shortfall, 5 to 25 m | At 20 to 25 m |
+| --- | --- | --- |
+| pedestrian (−5 dBsm) | 6 to 12 dB | 6 dB |
+| cyclist (0 dBsm) | 11 to 21 dB | 11 dB |
+| car (10 dBsm) | 15 to 32 dB | 18 dB |
+
+Possible reasons, not separated here: the cross-sections are assumed round values; the budget is for boresight while the objects are spread over ±50°; a person, a bicycle and a car spread their echo over several range and speed cells while the budget puts it all in one; and at short range only part of a car faces the antennas. So the budget is an upper limit, and the ranges at which power runs out in the table above are optimistic.
