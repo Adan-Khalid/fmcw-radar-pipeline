@@ -29,6 +29,11 @@ Criteria, fixed before the first run. The jump is read as mostly receiver mismat
   C3: |tau| (motion phase present) is at most a third of the size of the jump offset.
 95 % intervals come from resampling whole recordings (1,000 times).
 
+Limit of this check: it trusts the labelled angle, and scripts/angle_reference_check.py shows
+that the labels carry the radar's own 8-antenna angle error. If they do, a pure TX2 offset
+also passes C1 to C3. shared_angle_model() works out what the fit would return in that case,
+and its rows are written next to the measured ones (if_labels_share_array_angle_...).
+
 Writes reports/checks/receiver_phase.csv.
 Usage: python scripts/receiver_phase_check.py [--step 10]
 """
@@ -141,9 +146,19 @@ def statistics(x, f, psi_l, w, nrx, sign):
     return out
 
 
+def shared_angle_model(jump_offset, nrx):
+    """(RX1 minus RX4, TX2 offset) this check would report if the whole jump were a TX2 offset
+    and the labelled angle were the angle of the uncorrected 8-antenna array."""
+    phase = np.repeat([0.0, jump_offset], nrx)  # target straight ahead, receivers in phase
+    n_fft = 4096
+    peak = np.argmax(np.abs(np.fft.fft(np.exp(1j * phase), n_fft)))
+    psi_label = wrap(2 * np.pi * peak / n_fft)  # step per antenna the array would read
+    return float((nrx - 1) * psi_label), float(wrap(jump_offset - nrx * psi_label))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--settings", default="final")
+    ap.add_argument("--settings", default="final_no_tdm")
     ap.add_argument("--step", type=int, default=10, help="use every N-th frame")
     args = ap.parse_args()
     cfg = load_config()
@@ -197,6 +212,9 @@ def main():
         b = val + wrap(b - val)
         lo, hi = np.percentile(b, [2.5, 97.5])
         rows.append({"measure": key, "value": val, "ci_low": float(lo), "ci_high": float(hi)})
+    rx, tx2 = shared_angle_model(est["jump_offset_rad"], nrx)
+    for key, val in (("rx1_minus_rx4_rad", rx), ("tx2_offset_rad", tx2)):
+        rows.append({"measure": f"if_labels_share_array_angle_{key}", "value": val})
     rows.append({"measure": "points", "value": len(f), "ci_low": "", "ci_high": ""})
     rows.append({"measure": "recordings", "value": len(seqs), "ci_low": "", "ci_high": ""})
 

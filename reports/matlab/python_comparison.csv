@@ -14,5 +14,5 @@ interference steps,PASS,9,9,9 of 9 steps agree with Python
 figures,PASS,5,5,missing: none; empty (0 bytes): none; not PNG: none
 run log,PASS,,,run_log.txt
 MATLAB version recorded,PASS,,,26.2.0.3468271 (R2026b) Update 2
-run used the code in the repository,PASS,0,0,bundle from commit 3c5af69; changed since: none
+run used the code in the repository,FAIL,5,0,"bundle from commit 3c5af69; changed since: configs/comparison_labels.yaml, configs/pipeline_baseline.yaml, configs/pipeline_cal_os.yaml, configs/pipeline_cal_tdm_os.yaml, configs/pipeline_final.yaml"
 no licence or private details,PASS,0,0,none found

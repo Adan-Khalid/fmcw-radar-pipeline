@@ -12,8 +12,12 @@ If the motion phase is present, jump = pi * f (a line of slope 1 against pi * f)
 was removed before the data were stored, jump = 0. A fixed phase step between the two
 halves adds a constant b to either model. Both models are fitted and the one that leaves
 the smaller spread wins. b holds any TX2 offset and also the phase of RX1 against RX4,
-which meet at this jump; scripts/receiver_phase_check.py separates the two. The same
+which meet at this jump; scripts/receiver_phase_check.py looks at the two. The same
 measurement on simulated frames with and without the motion phase is the control.
+
+This check keeps points of every speed. A car faster than the radar's 8.08 m/s limit wraps
+around to another speed, which puts its jump off by pi, so the fitted slope over all points
+is too low. scripts/angle_reference_check.py repeats the measurement below 4 m/s.
 
 Writes reports/checks/tdm_phase.csv and reports/figures/tdm_phase.png.
 Usage: python scripts/tdm_phase_check.py [--step 10]
@@ -98,7 +102,7 @@ def compare_models(cycles, jump):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--settings", default="final")
+    ap.add_argument("--settings", default="final_no_tdm")
     ap.add_argument("--step", type=int, default=10, help="use every N-th frame")
     args = ap.parse_args()
     cfg = load_config()

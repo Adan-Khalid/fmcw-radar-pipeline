@@ -1,5 +1,5 @@
-# Minimal chain: no windows, no zero padding, cell-averaging CFAR. Every other
-# settings file changes one thing at a time from the best set before it (docs/EXPERIMENTS.md).
+# Minimal chain: no windows, no zero padding, cell-averaging CFAR. The other
+# settings files each add one step to the best set before it (docs/EXPERIMENTS.md).
 name: baseline
 range_window: rect
 doppler_window: rect
