@@ -36,7 +36,7 @@ from fmcwpipe.rangedoppler import range_axis, speed_axis
 from fmcwpipe.reporting import REPORTS, named_settings, use_style
 
 FIG = REPORTS / "figures"
-CHAIN = "final"
+CHAIN = "final_no_tdm"  # scored before the TDM correction was turned on (D12)
 REPAIR_NAMES = {
     "zero": "Zeroing",
     "taper": "Smooth-window blanking",

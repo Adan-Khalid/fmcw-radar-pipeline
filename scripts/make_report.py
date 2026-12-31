@@ -78,8 +78,13 @@ def build_html() -> str:
     hann = next(r for r in win if r["window"] == "hann")
     six = next(v for k, v in tdm_sim.items() if abs(float(k) - 6.0) < 1e-6)
 
-    chains = ("baseline", "hann_pad64", "final")
-    chain_name = {"baseline": "Minimal", "hann_pad64": "Standard", "final": "Final"}
+    chains = ("baseline", "hann_pad64", "final_no_tdm", "final")
+    chain_name = {
+        "baseline": "Minimal",
+        "hann_pad64": "Standard",
+        "final_no_tdm": "Final, TDM correction off",
+        "final": "Final",
+    }
 
     req_rows = [
         [
@@ -127,6 +132,7 @@ def build_html() -> str:
         "win_chebyshev60",
         "hann_pad64",
         "cfar_os",
+        "tdm_os",
         "static_removed",
         "tdm_on",
     ]
@@ -136,7 +142,8 @@ def build_html() -> str:
         "win_blackman": "+ Blackman windows",
         "win_chebyshev60": "+ Chebyshev 60 dB windows",
         "hann_pad64": "Standard: Hann, angle FFT padded to 64, CA-CFAR",
-        "cfar_os": "Final: standard + OS-CFAR",
+        "cfar_os": "standard + OS-CFAR",
+        "tdm_os": "Final: standard + OS-CFAR + TDM correction",
         "static_removed": "standard + clutter removal",
         "tdm_on": "standard + TDM correction",
     }
@@ -159,6 +166,11 @@ def build_html() -> str:
             + [f"{N[f'found_{c}_true_all_{key}']} ({N[f'ci_{c}_true_all_{key}']})" for c in chains]
             + [N[f"found_final_random_all_{key}"]]
         )
+    held.append(
+        ["&nbsp;&nbsp;same, counting only points that move themselves, within 0.5 m"]
+        + [N[f"moving_{c}_true_all_0.5"] for c in chains]
+        + [N["moving_final_random_all_0.5"]]
+    )
     for cls in ("pedestrian", "cyclist", "car"):
         held.append(
             [f"&nbsp;&nbsp;{cls}s ({N['objects_' + cls]}), within 1 m"]
@@ -166,10 +178,10 @@ def build_html() -> str:
             + [N[f"found_final_random_{cls}_1"]]
         )
     for label, key in (
-        ("Median angle error, objects all three find (deg)", "az_common"),
-        ("Median angle error, objects each finds (deg)", "az_median"),
-        ("Median range error (m)", "range_median"),
-        ("Median speed error (m/s)", "speed_median"),
+        ("Median angle difference from the label, objects all find (deg)", "az_common"),
+        ("Median angle difference from the label, objects each finds (deg)", "az_median"),
+        ("Median range difference from the label (m)", "range_median"),
+        ("Median speed difference from the label (m/s)", "speed_median"),
         ("Speed-matched (strongest moving point within 0.5 m/s)", "speed_matched"),
         ("Stray moving points per frame", "stray"),
         ("Share of moving points on a labelled object", "on_labels"),
@@ -247,14 +259,23 @@ def build_html() -> str:
         for c in chains
     ]
     tdm_rows = [
-        ["no correction (chosen)", N["tdm_cfar_os_median"], N["tdm_cfar_os_slope"]],
-        ["TDM motion correction", N["tdm_tdm_os_median"], N["tdm_tdm_os_slope"]],
+        ["no correction", N["tdm_cfar_os_median"], N["tdm_cfar_os_slope"]],
+        ["TDM motion correction (used)", N["tdm_tdm_os_median"], N["tdm_tdm_os_slope"]],
         [
             f"TX2 phase calibration ({N['tdm_phase_offset']} rad removed)",
             N["tdm_cal_os_median"],
             N["tdm_cal_os_slope"],
         ],
         ["calibration + TDM correction", N["tdm_cal_tdm_os_median"], N["tdm_cal_tdm_os_slope"]],
+    ]
+
+    ref_rows = [
+        [label] + [f"{N[f'ang_{d}_{k}']} ({N[f'ang_{d}_{k}_ci']})" for d in ("tuning", "test")]
+        for label, k in (
+            ("8 antennas, no correction", "off"),
+            ("8 antennas, TDM correction (used)", "on"),
+            ("Label", "label"),
+        )
     ]
 
     css = """
@@ -275,6 +296,12 @@ def build_html() -> str:
     """
     # MATLAB wording follows reports/matlab/: only a checked run changes it.
     if N["matlab_ran"] == "yes":
+        older = N["matlab_changed"] not in ("0", "")
+        matlab_condition = (
+            " Both sides ran without the motion correction, which has not been run in MATLAB yet."
+            if older
+            else ""
+        )
         matlab_chain = (
             f"(<code>matlab/+fmcw</code>, run in MATLAB (base) {N['matlab_version']}; on the "
             f"cross-check frame it finds the same {N['matlab_points']} points as Python, "
@@ -284,14 +311,21 @@ def build_html() -> str:
             f"<li>The MATLAB version was run once ({N['matlab_version']}) on one recorded frame "
             "and simulated targets, and checked against Python; the held-out scores come from "
             "the Python code. Its optional cross-check against a vendor toolbox CFAR detector "
-            "was not run for this release.</li>"
+            "was not run for this release."
+            + (
+                f" {N['matlab_changed']} settings files have changed since that run, one of them "
+                "to turn the motion correction on, so the correction is not checked in MATLAB."
+                if older
+                else ""
+            )
+            + "</li>"
         )
         matlab_summary = (
             f" The chain is written twice, in MATLAB and in Python. In MATLAB "
             f"{N['matlab_version']} its {N['matlab_tests']} unit tests and "
             f"{N['matlab_studies_passed']} studies pass, and on a recorded frame it finds "
             f"{N['matlab_points']} points; the Python code finds the same {N['matlab_points']}, "
-            f"at most {N['matlab_range_diff']} m apart."
+            f"at most {N['matlab_range_diff']} m apart.{matlab_condition}"
         )
         matlab_fig = fig(
             REPORTS / "matlab" / "real_point_cloud.png",
@@ -317,11 +351,18 @@ and 4 receive antennas) are turned into a point cloud of range, azimuth and radi
 every stage is checked against simulated targets with known truth and against labelled road
 users in recordings from a university campus. On {N["recordings_scored"]} held-out recordings
 with moving road users, the final chain puts a radar point within 0.5 m of
-{N["found_final_true_all_0.5"]} of {N["moving_objects"]} moving pedestrians, cyclists and cars
-(standard chain {N["found_hann_pad64_true_all_0.5"]}, minimal chain
-{N["found_baseline_true_all_0.5"]}; chance level {N["found_final_random_all_0.5"]}), with
-{N["final_stray"]} stray moving points per frame against {N["hann_pad64_stray"]} and
-{N["baseline_stray"]}. With simulated bursts from other radars at an interference-to-noise
+{N["found_final_true_all_0.5"]} of {N["moving_objects"]} labelled positions of about
+{N["label_tracks"]} moving pedestrians, cyclists and cars (standard chain
+{N["found_hann_pad64_true_all_0.5"]}, minimal chain {N["found_baseline_true_all_0.5"]}; chance
+level {N["found_final_random_all_0.5"]}). The gain over the standard chain is
+{N["gain_final_hann_pad64_0.5"]} points; with nine recordings it is not certain (95 % interval
+{N["gain_final_hann_pad64_0.5_ci"]} from resampling, {N["gain_final_hann_pad64_0.5_t"]} from a t
+distribution). The labels lean towards the angle of a radar without motion correction
+(section 5), so the same chain with
+its correction switched off scores no lower on them, {N["found_final_no_tdm_true_all_0.5"]},
+although its angles are worse. The final chain leaves
+{N["final_stray"]} stray moving points per frame against {N["hann_pad64_stray"]} (standard) and
+{N["baseline_stray"]} (minimal). With simulated bursts from other radars at an interference-to-noise
 ratio of 40 dB, finding the hit samples and filling them by AR prediction raises the agreement
 with the clean frame's points from {N["itf_40_none_f1"]} to {N["itf_40_chip_ar_f1"]}
 (F1, chip-style detector).{matlab_summary}</div>
@@ -333,13 +374,15 @@ Object Detection" (IEEE DataPort, doi 10.21227/xm40-jx59, CC BY 4.0): 22 recordi
 2 transmitters per frame at 30 frames per second, and camera-based labels (class and centre
 position) for every frame. Settings were chosen on two recording days (2019-04-09 and
 2019-04-30, every third frame) and scored on the other two (2019-05-09 and 2019-05-29, every
-frame), so whole recordings stay on one side. Because frames of one recording are nearly the
-same, intervals below come from resampling whole recordings.</p>
+frame), so whole recordings stay on one side. One setting, the motion correction, was changed
+after the first test-day scores; section 5 gives the reason and section 6 shows both. Because
+frames of one recording are nearly the same, intervals below come from resampling whole
+recordings.</p>
 <p>Conventions were checked against the labels rather than assumed (two tuning
 recordings, moving objects, 1.5 m gate, 2.5 m for cars):</p>
 {
         table(
-            ["Recording", "Variant", "Found", "Median angle error (deg)", "Speed sign agrees"],
+            ["Recording", "Variant", "Found", "Median angle difference (deg)", "Speed sign agrees"],
             conv_rows,
         )
     }
@@ -358,6 +401,9 @@ boresight, so there range is set by the sample rate and the chip's filters
 ({N["max_range"]} m), not by power. At the ±50° edge of the scored area the antenna pattern
 costs 12 dB two-way and the margin drops to {N["lb_ped_margin_edge"]} dB; a fluctuating
 (Swerling 1) pedestrian there would be {N["lb_ped_margin_edge_fluct"].lstrip("-")} dB short.
+The budget is an upper limit: found road users on the test days have a median SNR
+{N["budget_gap_min"]} to {N["budget_gap_max"]} dB below it, depending on class and range
+(reports/real/test/snr_vs_budget.csv).
 The digital filters also need a transition band near the band edge, and the last range bins
 hold leakage wrapped round from zero range, so points beyond 27.6 m are not scored.</p>
 
@@ -366,8 +412,9 @@ hold leakage wrapped round from zero range, so points beyond 27.6 m are not scor
 2 × 4 antennas combined into 8 virtual antennas; the power summed over them; 2-D CFAR with a
 threshold factor computed for the sum of 8 channels (Gamma-distributed noise, the classical
 non-coherent integration case); peak grouping (one point per local maximum); parabolic
-refinement of range and speed; a zero-padded angle FFT per detection; and the range shift
-caused by the target's own Doppler frequency removed. The same chain is written in Python
+refinement of range and speed; the phase that motion adds between the two transmitters removed;
+a zero-padded angle FFT per detection; and the range shift caused by the target's own Doppler
+frequency removed. The same chain is written in Python
 (<code>src/fmcwpipe</code>, used for every number here) and in MATLAB
 {matlab_chain}.</p>
 {fig(REPORTS / "figures" / "pipeline_stages.png", "One held-out frame through every stage.")}
@@ -375,15 +422,16 @@ caused by the target's own Doppler frequency removed. The same chain is written 
 
 <h2>4. Checks against simulated truth</h2>
 <p>The simulator moves each target during and between chirps. The accuracy figures below are
-for frames without the second transmitter's motion phase, as the comparison with the labels
-suggests (section 5); with that phase and no correction, the angle error at 6 m/s would be
-{f(six["error_deg_motion_raw"], 2)}°. At −20 dB per raw sample, which in the range-Doppler
+for frames with the second transmitter's motion phase, which the chain corrects; without the
+correction the angle error at 6 m/s would be {
+        f(six["error_deg_motion_raw"], 2)
+    }°. At −20 dB per raw sample, which in the range-Doppler
 map is −20 + 10 log10(128 × 255) − 3.5 dB window loss ≈ 22 dB (moving road users in the
 recordings have a median of {N["hann_pad64_snr_median"]} dB against the CA-CFAR noise
 estimate and {N["final_snr_median"]} dB against the OS-CFAR one), the RMS errors
 are {N["sim_-20_range_mm"]} mm, {N["sim_-20_speed_mms"]} mm/s and {N["sim_-20_angle"]}°, well
 inside a resolution cell. At high SNR the range error levels off at about
-{N["floor_stationary_mm"]} mm ({N["floor_stationary_bins"]} of a bin) for moving and
+{N["floor_stationary_mm"]} mm (about 1 % of a bin) for moving and
 stationary targets alike, so the floor comes from the peak fit itself, not from motion during
 the frame. The Cramér-Rao bound
 (Rife and Boorstyn) is drawn for reference; it assumes no window, so the windowed chain stays
@@ -419,7 +467,10 @@ points with no window and {f(hann["ghost_points_per_strong_target"])} with Hann,
     }
 
 <h2>5. Design choices on the tuning days</h2>
-<p>Each change was added to the best chain so far and kept only if it helped. "Found" is a
+<p>Each step was added to the best chain so far and kept only if it helped, except the motion
+correction, which is kept on the label-free evidence below although it lowers this score;
+the standard chain
+adds three things in one step (padding, interpolation, range correction). "Found" is a
 radar point within 0.5 m of a moving labelled road user; the chance column is the same test
 with the labels moved to random angles at the same range.</p>
 {
@@ -429,7 +480,7 @@ with the labels moved to random angles at the same range.</p>
                 "Found",
                 "Chance",
                 "Stray moving pts/frame",
-                "Angle err (deg)",
+                "Angle minus label (deg)",
                 "Points/frame",
             ],
             tune_rows,
@@ -448,24 +499,50 @@ parked objects without helping moving ones.</p>
             "70%",
         )
     }
-<p>TDM motion correction. In each loop TX2 fires 60 us after TX1, so in theory a moving
-target's TX2 echo carries an extra phase. Against the labels (strongest moving point of each
-object), the correction makes things worse:</p>
-{table(["Variant", "Median angle error (deg)", "Angle error slope (deg per m/s)"], tdm_rows)}
-<p>Without the correction the angle error does not depend on speed; with it, it gains the
-same sign as in simulation when the correction is applied to data without the motion
-phase (there about -0.7° per m/s; against noisy labelled speeds the slope comes out smaller).
-A direct
-check of the phase between the two transmitter halves is less clean (a fixed step of about
-{N["tdm_phase_offset"]} rad and a large spread). Measured against the labelled angles, that step
-comes mostly from a phase mismatch between receivers RX1 and RX4, which meet at the junction of
-the two halves, not from the second transmitter (reports/checks/receiver_phase.csv). Removing the
-whole step from the TX2 half shifts all angles by about 2°. The chain therefore uses neither; why
-the TDM correction hurts is not settled.</p>
+<p>TDM motion correction. In each loop TX2 fires 60 us after TX1, so a moving target's TX2 echo
+carries an extra phase that bends the 8-antenna angle. The four receivers of one transmitter
+sample the same chirp, so an angle from them alone cannot contain that phase. It is coarser, but
+it needs neither labels nor a camera. How each azimuth drifts away from it with speed, in degrees
+per m/s (0 is right; strong moving points, every 10th frame, 95 % intervals over recordings):</p>
+{table(["Azimuth", "Tuning days", "Test days"], ref_rows)}
+<p>The phase jump between the two halves, which needs no angle at all, grows by
+{N["ang_tuning_jump"]} rad ({N["ang_tuning_jump_ci"]}) per rad of expected motion phase on the
+tuning days and {N["ang_test_jump"]} ({N["ang_test_jump_ci"]}) on the test days; 1 means the phase
+is there. So the correction is right and the chain uses it. The labels drift like the uncorrected
+radar on the tuning days; on the test days their drift is smaller and less certain. How the
+labels got the radar's angle is not documented; the dataset's paper says that its camera results
+were calibrated by hand.</p>
+{
+        fig(
+            REPORTS / "figures" / "angle_reference.png",
+            "Left: phase jump between the transmitter halves against the expected motion phase. "
+            "Middle and right: azimuth minus the one-transmitter azimuth. The leftmost bin on the "
+            "tuning days holds cars beyond 8.08 m/s, whose speed wraps around: there the "
+            "correction makes the angle worse.",
+        )
+    }
+<p>A score against the labels therefore favours the wrong angle:</p>
+{
+        table(
+            [
+                "Variant",
+                "Median difference from the label (deg)",
+                "Drift against the label (deg per m/s)",
+            ],
+            tdm_rows,
+        )
+    }
+<p>Version 1.0.0 of this report read that table as an error of the correction and left it off. That
+was wrong. A fixed step of about {N["ang_tuning_offset"]} rad between the halves also remains
+({N["tdm_phase_offset"]} rad in the calibration above, which was fitted on other points). It
+moves the 8-antenna azimuth by a constant {N["ang_tuning_on_const"].lstrip("-")}° against the
+one-transmitter azimuth. Whether it sits in the receivers or in the second transmitter cannot be
+told from labels that may share it (reports/checks/receiver_phase.csv), so it is not corrected.</p>
 {
         fig(
             REPORTS / "figures" / "tdm_real.png",
-            "Tuning days: median angle error against labelled radial speed for four variants.",
+            "Tuning days: median radar angle minus label angle against labelled radial speed for "
+            "four variants. Flat means the same drift as the labels.",
             "70%",
         )
     }
@@ -473,24 +550,42 @@ the TDM correction hurts is not settled.</p>
 <h2>6. Results on the held-out days</h2>
 <p>Minimal: no windows, 8-point angle FFT, CA-CFAR. Standard: Hann windows, 64-point angle
 FFT with interpolation, range-Doppler coupling correction, CA-CFAR. Final: standard with
-OS-CFAR. All three were run once on
-the held-out days; brackets are 95 % intervals from resampling recordings.</p>
-{table(["Measure (moving road users)", "Minimal", "Standard", "Final", "Chance"], held)}
+OS-CFAR and the TDM motion correction. The first three columns were run once on the held-out days.
+The correction was switched on after that, on the evidence of section 5, and the last chain was
+then scored on the same days, so they were looked at twice. Brackets are 95 % intervals from
+resampling recordings.</p>
+{
+        table(
+            ["Measure (moving road users)", *[chain_name[c] for c in chains], "Chance (final)"],
+            held,
+        )
+    }
+<p>With the correction off, OS-CFAR finds
+{
+        N["gain_final_no_tdm_hann_pad64_0.5"].lstrip("+")
+    } points more within 0.5 m than the standard chain (95 %
+interval {N["gain_final_no_tdm_hann_pad64_0.5_ci"]} from resampling the same recordings,
+{N["gain_final_no_tdm_hann_pad64_0.5_t"]} from a t distribution, better in
+{N["gain_final_no_tdm_hann_pad64_0.5_better"]}). Switching the correction on changes the share by
+{N["gain_final_final_no_tdm_0.5"]} points ({N["gain_final_final_no_tdm_0.5_ci"]}).</p>
 <p>Per recording, the final chain's found rate within 1 m ranges from
 {N["perrec_final_1_min"]} to {N["perrec_final_1_max"]} (minimal chain
-{N["perrec_baseline_1_min"]} to {N["perrec_baseline_1_max"]}). Speed errors are dominated by
+{N["perrec_baseline_1_min"]} to {N["perrec_baseline_1_max"]}). Speed differences come largely from
 the labels: on the tuning days, radar and labelled speeds agree in scale (orthogonal-fit slope
 {N["tls_cyclist"]} for cyclists and {N["tls_car"]} for cars), while for pedestrians the
 slope is {N["tls_pedestrian"]}. Static labelled objects ({N["static_objects"]}) are found
-within 1.5 m (cars 2.5 m) at {N["final_static_found"]}; {N["unknown_objects"]} objects have
+within 1.5 m (cars 2.5 m) at {N["final_static_found"]}, but that gate is wide: with
+the moving objects placed at random angles, {N["found_final_random_all_1.5"]} have a point within
+1.5 m; {N["unknown_objects"]} objects have
 no reference speed and are counted apart.</p>
 {
         fig(
             REPORTS / "figures" / "errors_test.png",
-            "Held-out days: range, angle and speed errors against the labelled positions.",
+            "Held-out days: range, angle and speed differences from the labels.",
         )
     }
-<p>Processing time per frame on {N["cpu"]} (one process, one thread, Python with NumPy), in
+<p>Processing time per frame on {N["cpu"]} (one process, one thread, Python with NumPy,
+other programs open; the chains take turns on every frame), in
 milliseconds:</p>
 {
         table(
@@ -526,8 +621,10 @@ lifted above the noise) and the strong-hit mask (lifted at least 10 dB above).</
 <p>All thresholds and repair settings were chosen on the tuning days (every 54th frame) and
 left unchanged for the test days, scored on every ninth frame ({N["itf_frames"]} frames,
 {N["itf_recordings"]} recordings). The score is the F1 of the repaired frame's points against
-the clean frame's points (matched within 0.5 m); brackets are 95 % intervals from resampling
-whole recordings.</p>
+the clean frame's points (matched within 0.5 m; speed is not compared, and points moved to random
+angles at their own range reach {N["itf_chance_f1"]}); brackets are 95 % intervals from resampling
+whole recordings. This study was run with the TDM correction off on both sides of the
+comparison.</p>
 {table(["Agreement with the clean frame (F1)", "INR 20 dB", "INR 30 dB", "INR 40 dB"], itf_rows)}
 {
         fig(
@@ -559,8 +656,8 @@ receive filter half as long, and the tuning days gave the same picture (no repai
 {N["itf_20_none_f1"]} and {N["itf_40_none_f1"]} here). The AR repair is the slow step in Python:
 in the scoring run at 20 dB it took a median of {N["itf_20_chip_ar_t_repair"]} ms per frame
 after the chip-style detector, against {N["itf_clean_chain_ms"]} ms for the whole chain in the
-same run (two scoring processes shared the laptop; timed on its own the chain takes
-{N["final_ms"]} ms).</p>
+same run (two scoring processes shared the laptop; timed by itself the chain takes
+{N["final_no_tdm_ms"]} ms).</p>
 {
         fig(
             REPORTS / "figures" / "interference_chirp.png",
@@ -574,20 +671,22 @@ same run (two scoring processes shared the laptop; timed on its own the chain ta
             REPORTS / "figures" / "interference_before_after.png",
             "One tuning-day frame at 40 dB: clean, interfered with no repair, and after the "
             "residual detector and AR repair, which restores the moving objects near 10 m but "
-            "leaves columns of false points at a few fixed speeds.",
+            "leaves false points in columns at a few fixed speeds and, at all speeds, beyond 24 m.",
         )
     }
 
 <h2>8. Limitations</h2>
 <ul>
-<li>Labels come from a camera detector with a depth estimate, so errors against them include
-the label's own error; the simulated checks show the chain's own accuracy.</li>
+<li>Labels come from a camera detector with a depth estimate, so differences from them include
+the label's own error; the simulated checks show the chain's own accuracy. The labelled azimuths
+also lean towards the radar's uncorrected angle, so they cannot rank angle methods.</li>
 <li>"Found" means a point within a distance of the labelled centre, not that the point came
 from that object; the chance level and the stray-point count bound how much that matters.
 Unlabelled road users make the stray-point count an upper bound on false points.</li>
-<li>No antenna channel calibration is applied; angle errors include any channel mismatch.</li>
+<li>No antenna channel calibration is applied. The step between the transmitter halves leaves a
+constant azimuth offset of about {N["ang_tuning_on_const"].lstrip("-")}° unexplained.</li>
 <li>The virtual array is one horizontal line: no elevation. Cars above ±8.08 m/s alias in
-speed.</li>
+speed, and the motion correction then bends their angle instead of straightening it.</li>
 <li>The interference is simulated with a model of the receive filter (whose shape TI does not
 publish) and added to recorded frames; no recording with real interfering radars was used, and
 the other radars' settings span chosen ranges, not a survey of radars on the road. Its score is
@@ -598,7 +697,7 @@ agreement with the clean frame, not with the labels.</li>
 
 <h2>References</h2>
 <ol class="refs">
-<li>X. Gao, S. Luo, G. Xing, S. Roy, X. Liu, "Raw ADC Data of 77GHz MMWave radar for Automotive
+<li>X. Gao, Y. Luo, G. Xing, S. Roy, H. Liu, "Raw ADC Data of 77GHz MMWave radar for Automotive
 Object Detection", IEEE DataPort, 2022, doi 10.21227/xm40-jx59.</li>
 <li>X. Gao et al., "RAMP-CNN: A Novel Neural Network for Enhanced Automotive Radar Object
 Recognition", IEEE Sensors Journal, vol. 21, no. 4, pp. 5119-5132, 2021.</li>

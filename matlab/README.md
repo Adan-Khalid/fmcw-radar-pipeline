@@ -8,7 +8,7 @@ The same signal chain as the Python package `src/fmcwpipe`, written from the equ
 | --- | --- |
 | `+fmcw/` | Reusable functions, called as `fmcw.<name>(...)` |
 | `studies/` | One script per study; each prints its numbers, saves figures and tables to `reports/matlab/` and records PASS, FAIL or SKIP |
-| `tests/TestFmcwChain.m` | `matlab.unittest` tests on simulated frames (the same checks as the Python tests) |
+| `tests/TestFmcwChain.m` | `matlab.unittest` tests on simulated frames (the main checks of the Python tests; the TDM correction in `tdmPhasor` has no test here yet) |
 | `tests/TestInterference.m` | tests of the interference model, the burst detectors and the repairs |
 | `run_all.m` | Runs the tests and every study, logs everything and packs the results into one zip |
 

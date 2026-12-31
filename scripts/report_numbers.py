@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from fmcwpipe.reporting import REPORTS, read_csv
 
-CHAINS = ("baseline", "hann_pad64", "final")
+CHAINS = ("baseline", "hann_pad64", "final_no_tdm", "final")
 
 
 def _f(x) -> float:
@@ -53,10 +53,25 @@ def load_numbers() -> dict:
         tag = f"{r['settings']}_{r['labels_at']}_{r['class']}"
         for g in ("0.5", "1"):
             n[f"found_{tag}_{g}"] = pct(r[f"found_within_{g}_m"])
+            n[f"moving_{tag}_{g}"] = pct(r[f"moving_point_within_{g}_m"])
             lo, hi = r.get(f"found_within_{g}_m_ci_low"), r.get(f"found_within_{g}_m_ci_high")
             if lo:
                 n[f"ci_{tag}_{g}"] = f"{100 * _f(lo):.1f} to {100 * _f(hi):.1f} %"
         n[f"objects_{r['class']}"] = f"{int(r['moving_objects']):,}"
+        if r["class"] == "all":
+            n["label_tracks"] = r["label_tracks"]
+            n[f"found_{tag}_1.5"] = pct(r["found_within_1.5_m"])
+    for r in read_csv(REPORTS / "real" / "test" / "paired_gain.csv"):
+        for g in ("0.5", "1"):
+            v, lo, hi = (
+                100 * _f(r[f"gain_within_{g}_m{end}"]) for end in ("", "_ci_low", "_ci_high")
+            )
+            tag = f"gain_{r['settings']}_{r['against']}_{g}"
+            n[tag] = f"{v:+.1f}"
+            n[f"{tag}_ci"] = f"{lo:.1f} to {hi:.1f}"
+            lo, hi = (100 * _f(r[f"gain_within_{g}_m_t_{end}"]) for end in ("low", "high"))
+            n[f"{tag}_t"] = f"{lo:.1f} to {hi:.1f}"
+            n[f"{tag}_better"] = f"{r[f'recordings_better_{g}_m']} of {r['recordings']}"
     per = read_csv(REPORTS / "real" / "test" / "found_per_recording.csv")
     for c in CHAINS:
         vals = [_f(r["found_within_1_m"]) for r in per if r["settings"] == c]
@@ -120,6 +135,30 @@ def load_numbers() -> dict:
         n[f"tdm_{c}_median"] = f"{_f(tdm[c]['median_abs_azimuth_error_strongest_deg']):.2f}"
     ph = read_csv(REPORTS / "checks" / "tdm_phase.csv")[0]
     n["tdm_phase_offset"] = f"{_f(ph['offset_if_present_rad']):.2f}"
+    short = {
+        "azimuth_without_correction": "off",
+        "azimuth_with_correction": "on",
+        "label_azimuth": "label",
+        "jump_slope": "jump",
+    }
+    for r in read_csv(REPORTS / "checks" / "angle_reference.csv"):
+        if r["measure"] in short and r["data"].endswith("days"):
+            tag = f"ang_{r['data'].split()[0]}_{short[r['measure']]}"
+            n[tag] = f"{_f(r['value']):.2f}"
+            n[f"{tag}_ci"] = f"{_f(r['ci_low']):.2f} to {_f(r['ci_high']):.2f}"
+            if r["at_zero_speed_deg"]:
+                n[f"{tag}_const"] = f"{_f(r['at_zero_speed_deg']):.1f}"
+    for r in read_csv(REPORTS / "checks" / "angle_reference.csv"):
+        if r["measure"] == "jump_offset" and r["data"].endswith("days"):
+            n[f"ang_{r['data'].split()[0]}_offset"] = f"{_f(r['value']):.2f}"
+    below = [
+        _f(r["below_budget_db"])
+        for r in read_csv(REPORTS / "real" / "test" / "snr_vs_budget.csv")
+        if r["settings"] == "final"
+    ]
+    n["budget_gap_min"], n["budget_gap_max"] = f"{min(below):.0f}", f"{max(below):.0f}"
+    chance = read_csv(REPORTS / "interference" / "test" / "f1_chance.csv")[0]
+    n["itf_chance_f1"] = f"{_f(chance['chance_f1']):.2f}"
     n.update(interference_numbers())
     n.update(matlab_numbers())
     return n
@@ -155,11 +194,15 @@ def matlab_numbers() -> dict:
     needed = ("python_comparison.csv", "summary.csv", "environment.csv", "crosscheck_python.csv")
     if not all((res / f).is_file() for f in needed):
         return {"matlab_ran": "no"}
-    if any(r["status"] == "FAIL" for r in read_csv(res / "python_comparison.csv")):
+    checks = read_csv(res / "python_comparison.csv")
+    code = "run used the code in the repository"
+    if any(r["status"] == "FAIL" and r["check"] != code for r in checks):
         return {"matlab_ran": "no"}
     summary = read_csv(res / "summary.csv")
     env = read_csv(res / "environment.csv")
     n = {"matlab_ran": "yes"}
+    # files that changed after the run: the text has to say so, the numbers stay those of the run
+    n["matlab_changed"] = next((r["value"] for r in checks if r["check"] == code), "0")
     version = env[0]["version"]
     release = version[version.find("(R") + 1 : version.find(")", version.find("(R"))]
     n["matlab_version"] = release if release.startswith("R") else version

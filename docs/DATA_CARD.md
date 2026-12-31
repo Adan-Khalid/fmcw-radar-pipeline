@@ -35,7 +35,7 @@ Limits derived from these settings: `docs/REQUIREMENTS.md`.
 
 - 22 sequences recorded on four days in 2019 (campus, road, parking lot, daytime), about 900 frames (30 s) each.
 - Sequences used for each result are listed in `EXPERIMENTS.md`.
-- Labelled positions come from a camera-based detector with a depth estimate and manual correction (RAMP-CNN paper). They are reference positions with their own error, not survey-grade truth.
+- Labelled positions come from a camera-based detector with a depth estimate and manual correction (RAMP-CNN paper). They are reference positions with their own error, not survey-grade truth. Their azimuths are not independent of the radar: they lean towards the angle of a TDM-MIMO radar without motion correction (below).
 
 ## Checked on the recordings
 
@@ -47,7 +47,8 @@ Two tuning-day recordings (2019_04_30_mlms000, 2019_04_09_pms1000), moving label
 - Positive radial speed means moving away from the radar.
 - Label frame offset: no offset within ±1 frame is clearly better than 0 (on the mixed recording 2019_04_30_mlms000 offset -1 is marginally better, on the pedestrian recording the range error keeps falling towards -3 while the angle error is best near 0), so radar frame k is matched to label file k.
 - What the scene needs (`reports/data/label_stats.csv`, tuning days only): labelled road users up to 25.6 m away; radial speeds up to 11.4 m/s, so some cars are faster than the radar's ±8.08 m/s and wrap around in speed.
-- The second transmitter's motion phase: against the labels, the textbook TDM correction adds an angle error that grows with speed (-0.5 degrees per m/s), while without it the error does not depend on speed (`reports/real/tuning/tdm_calibration.csv`). A direct phase check between the TX1 and TX2 halves of the array shows a fixed step of about -0.67 rad and a spread the simple models do not explain (`reports/checks/tdm_phase.csv`); the step comes mostly from a phase mismatch between receivers RX1 and RX4, not from TX2 (`reports/checks/receiver_phase.csv`). The authors do not describe the capture chain, so why the TDM correction hurts is not known.
+- The second transmitter's motion phase is in the recordings: the phase jump between the TX1 and TX2 halves of the array grows by 0.95 rad per rad of expected motion phase on the tuning days and 1.04 on the test days (`scripts/angle_reference_check.py`, `reports/checks/angle_reference.csv`). Against an angle that cannot contain that phase (receivers of one transmitter only), the labelled azimuths drift by 0.66 degrees per m/s (0.48 to 0.75) on the tuning days, like the uncorrected 8-antenna angle (0.70), and by 0.38 (-0.01 to 0.61) on the test days. How the labels got this error is not documented. The dataset's paper (RAMP-CNN) corrects the motion phase in its own radar processing and says that its camera results were calibrated by hand before they were saved as ground truth.
+- The two halves also differ by a fixed phase step of about -0.62 rad; whether it comes from the receivers or from TX2 cannot be told from these labels (`reports/checks/receiver_phase.csv`, `docs/DECISIONS.md` D12).
 
 ## Known label issues
 
@@ -58,7 +59,7 @@ Issues found in the label files and how the code handles them (`fmcwpipe.io`, `f
 - An undocumented class code 1 (with the box size of a cyclist) appears in two recordings of 2019-05-09; it is not one of the three scored classes, so those objects are not scored.
 - In six recordings some IDs appear twice in one frame; such IDs are left out of the speed fit for that frame.
 - Labelled positions sometimes jump by metres between frames; speed fits above 20 m/s are treated as label jumps and dropped.
-- Labels come from a camera detector with a depth estimate and manual correction, so they carry their own range and angle error, and they have no speed.
+- Labels come from a camera detector with a depth estimate and manual correction, so they carry their own range and angle error, and they have no speed. On the tuning days the angle error grows with radial speed like that of the uncorrected radar, on the test days about half as fast and less certainly, so the labels must not be used to choose between angle methods.
 
 ## Known limits
 

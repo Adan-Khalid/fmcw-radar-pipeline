@@ -30,6 +30,8 @@ Settings are chosen on 2019-04-09 and 2019-04-30 (12 recordings) and scored on 2
 
 A labelled road user counts as found when a radar point lies within a gate around its labelled centre. Static points (walls, poles, parked cars) are everywhere, so a loose gate is met by chance: with the labels moved to random angles at the same range, a 1.5 m gate is met 46 % of the time on the held-out days. Results are therefore quoted at 0.5 m and 1 m, next to the chance level measured the same way (`scripts/found_controls.py`, `reports/real/<split>/found_controls.csv`). The class-dependent gates (1.5 m, cars 2.5 m) are still used to collect the points from which range and angle errors are measured.
 
+Labelled azimuths lean towards the radar's uncorrected angle (D12), so the chain with the TDM correction off is scored next to the one that is used. `found_controls.csv` also counts moving points only, so that a wall next to the object does not count.
+
 Two further measures guard against points that are not the object: moving points away from every labelled object (per frame; an upper bound on false points, since some road users are unlabelled), and a speed match (the object's strongest moving point has the labelled radial speed within 0.5 m/s). The speed match is reported but not used for decisions: the labelled positions come from a camera depth estimate, and speeds fitted to them are noisy (`reports/real/tuning/speed_agreement.csv`).
 
 ## D8. Hann windows in range and Doppler
@@ -38,7 +40,7 @@ On simulated frames a single strong target leaves about 91 sidelobe points with 
 
 ## D9. Zero-padded angle FFT with interpolation
 
-An 8-point angle FFT puts every point on one of eight angles, up to about 10 degrees from the true one inside ±50 degrees, which at 10 to 20 m moves the point well outside a tight gate. Padding to 64 points and fitting a parabola through the peak is the largest single gain on the tuning days (`docs/EXPERIMENTS.md` E5). Padding beyond 64 changes nothing measurable once the peak is interpolated (`reports/sim/angle_padding.csv`). The range-Doppler coupling correction is added with it; it moves points by up to about 3 cm at 8 m/s, which only the simulation can show.
+An 8-point angle FFT puts every point on one of eight angles, up to about 10 degrees from the true one inside ±50 degrees, which at 10 to 20 m moves the point well outside a tight gate. Padding to 64 points and fitting a parabola through the peak, added together, are the largest gain on the tuning days (`docs/EXPERIMENTS.md` E5). In simulation the parabola alone cuts the 8-point error from 4.87 to 2.08 degrees, and both together to 0.13. Padding beyond 64 changes nothing measurable once the peak is interpolated (`reports/sim/angle_padding.csv`). The range-Doppler coupling correction is added with it; it moves points by up to about 3 cm at 8 m/s, which only the simulation can show.
 
 ## D10. OS-CFAR
 
@@ -48,14 +50,26 @@ At the same design false-alarm rate, OS-CFAR finds more moving objects than CA-C
 
 Subtracting the mean over chirps deletes parked cars and standing people without helping moving road users on the tuning days (`docs/EXPERIMENTS.md` E7). The point cloud is meant to show the whole scene; a later stage such as tracking can drop static points.
 
-## D12. No TDM motion correction, no TX2 phase calibration
+## D12. TDM motion correction on, no TX2 phase calibration
 
-TX2 fires 60 us after TX1 in each loop, so in theory a moving target's TX2 echo carries an extra phase, and the textbook correction removes it. In simulation the correction is required. On the recordings, measured against the labels with each object's strongest moving point (`reports/real/tuning/tdm_calibration.csv`, `reports/figures/tdm_real.png`):
+TX2 fires 60 us after TX1 in each loop, so a moving target's TX2 echo carries an extra phase pi f (f: Doppler phase step per loop, in cycles), which bends the 8-antenna angle. The textbook correction removes it, and the chain applies it.
 
-- without the correction the angle error does not depend on speed (slope +0.09 degrees per m/s) and its median is 1.12 degrees;
-- with the correction it gains a slope of -0.50 degrees per m/s and the median rises to 1.48 degrees. In simulation, applying the correction to data without the motion phase gives the same sign and a somewhat larger slope (about -0.7 degrees per m/s, `reports/sim/tdm_correction.csv`); the slope measured against labelled speeds is expected to come out smaller, because those speeds are noisy.
+Version 1.0.0 left it off. Measured against the labels, the angle looked right without it (slope +0.09 degrees per m/s) and wrong with it (-0.50 degrees per m/s), so I trusted the labels (`reports/real/tuning/tdm_calibration.csv`, `reports/figures/tdm_real.png`). That was a mistake: the labels lean towards the uncorrected radar angle, so they cannot judge the correction. Two measurements that do not use the labels show it (`scripts/angle_reference_check.py`, `reports/checks/angle_reference.csv`, `reports/figures/angle_reference.png`; strong moving points, every 10th frame, 95 % intervals from resampling recordings):
 
-A direct look at the phase between the TX1 and TX2 halves of the array (`scripts/tdm_phase_check.py`, `reports/checks/tdm_phase.csv`) is not as clean: the recorded jump has a fixed offset of about -0.67 rad and a spread that the simple models do not explain. That offset is a phase step between the two transmitter halves of the virtual array, and it comes mostly from a phase mismatch between the receivers, not from the second transmitter. The jump is measured from antenna 4 (TX1 with RX4) to antenna 5 (TX2 with RX1), so any phase difference between RX1 and RX4 shows up there. Measured against the labelled angles on the tuning days (`scripts/receiver_phase_check.py`, `reports/checks/receiver_phase.csv`, EXPERIMENTS E16), the TX2-minus-TX1 phase is the same on all four receivers (spread 0.004 rad), RX1 minus RX4 is -0.40 rad, removing the receiver phases takes the jump offset from -0.63 to -0.11 rad, and the TX2 offset itself is -0.11 rad, with an interval (-0.21 to 0.05) that includes zero. Removing the whole step from the TX2 half, as if it were a transmitter offset (`configs/pipeline_cal_os.yaml`), shifts every angle by about 2 degrees against the labels (median error 2.40 degrees), so it is not applied either. The chosen chain uses neither, because both measurably hurt. The receiver phases are not corrected, and why the TDM correction hurts on these recordings (capture settings or the camera labels' own angle error) is not settled.
+- **The phase is in the recordings.** The jump between the two transmitter halves grows by 0.95 rad (0.78 to 1.06) per rad of expected motion phase on the tuning days. 1 means the phase is there, 0 that it is not.
+- **The correction straightens the angle.** The four receivers of one transmitter sample the same chirp, so an angle from them alone cannot contain the motion phase. Against that angle, the 8-antenna azimuth drifts by 0.70 degrees per m/s (0.63 to 0.73) without the correction and by -0.02 (-0.08 to 0.01) with it. Simulated frames give 0.73 and 0.00.
+
+Against the same reference the labels drift by 0.66 degrees per m/s (0.48 to 0.75) on the tuning days, like the uncorrected radar. How they got that error is not documented; the dataset's paper says its camera results were calibrated by hand before they were saved as ground truth, and it applies the same motion correction in its own radar processing.
+
+The decision rests on the tuning days. The test days repeat it: jump slope 1.04, drift 0.74 without and 0.03 with the correction. There the labels drift less and less surely, 0.38 degrees per m/s (-0.01 to 0.61). The test days had already been scored without the correction when this was found, so their score with it is a second look at the same days, and both are reported.
+
+What follows from it:
+
+- Scores against labelled positions favour the wrong angle. The chain without the correction (`configs/pipeline_final_no_tdm.yaml`) is kept only to compare chains on equal terms, and the interference study, where both sides of the comparison use the same setting, stays as it was run with that chain.
+- "Angle error against the labels" is called a difference from the label, not accuracy.
+- Beyond the speed limit of 8.08 m/s the measured speed wraps around and the correction adds an error instead of removing one: 12 degrees at 10 m/s in simulation (`reports/sim/tdm_correction.csv`).
+
+**The fixed step between the halves is not corrected.** Besides the motion phase, the jump has a constant part of about -0.62 rad. It moves the 8-antenna azimuth by about 2.5 degrees against the one-transmitter azimuth. The jump is measured from antenna 4 (TX1 with RX4) to antenna 5 (TX2 with RX1), so a phase mismatch between RX1 and RX4 looks the same as a TX2 offset. Fitted against the labelled angles, it comes out as receiver mismatch (`scripts/receiver_phase_check.py`, `reports/checks/receiver_phase.csv`, EXPERIMENTS E16): RX1 minus RX4 -0.40 rad and a TX2 offset of -0.11 rad (-0.21 to 0.05). But if the labels share the array's angle, a pure TX2 offset gives almost the same fit (RX1 minus RX4 -0.36 rad, TX2 offset -0.15 rad). So these recordings do not settle where the step sits, and the absolute azimuth may be off by a constant of up to about 2.5 degrees. Settling it needs a target at a known angle.
 
 ## D13. Interference bursts made with a full receive-filter model
 
@@ -108,7 +122,7 @@ k and w are chosen per detector and per repair on the tuning days (D19). Each de
 
 ## D18. Four repairs on the raw samples, before the range window
 
-Each repair takes a chirp's 128 samples and a mask and returns 128 samples; the chain then runs unchanged with the final settings.
+Each repair takes a chirp's 128 samples and a mask and returns 128 samples; the chain then runs unchanged with the final settings of version 1.0.0 (`final_no_tdm`: OS-CFAR, no TDM correction). The clean and the repaired frame go through the same chain, so the comparison between repairs does not depend on the correction.
 
 - Zeroing: flagged samples set to zero, what radar chips start from. The gap's sharp edges spread every target into range sidelobes.
 - Smooth-window blanking: zeroing plus a raised-cosine ramp of L samples on each side of the gap, as in TI's smoothing window: softer edges, more samples lost.
@@ -128,7 +142,7 @@ On the test days, every ninth frame (1,000 of 8,980, 100 per recording) is score
 Measures, each against the same frame without interference:
 
 - moving road users found within 0.5 m (D7), with the chance level and 95 % intervals from resampling whole recordings; differences between repairs are paired, on the same frames;
-- agreement with the clean frame's points (F1 of points matched within 0.5 m), the measure the closest published work reports;
+- agreement with the clean frame's points (F1 of points matched within 0.5 m), the measure the closest published work reports. Position only: speed is not compared. The clean points moved to random angles at their own range still reach 0.12 (0.10 to 0.14), so that is the level to read it against (`reports/interference/test/f1_chance.csv`);
 - noise floor rise: median range-Doppler power inside the band, in dB above the clean frame;
 - stray moving points per frame (D7);
 - burst detection precision and recall against the true mask;
