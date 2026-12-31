@@ -65,7 +65,7 @@ from fmcwpipe.mitigation import (
 from fmcwpipe.pipeline import process_frame
 from fmcwpipe.reporting import CACHE, REPORTS, named_settings, read_csv, write_csv
 
-CHAIN = "final"
+CHAIN = "final_no_tdm"  # scored before the TDM correction was turned on (D12)
 CHANCE_SEED = 2026
 MATCH_M = 0.5  # clean-frame agreement: a point within this distance of a point of the other set
 GATES = (0.5, 1.0)
